@@ -1,0 +1,37 @@
+student_id,name,age,major,gpa,credits_completed,enrollment_year,expected_graduation
+S7816,Diego Berg,22,Mathematics,3.1,121,2021,2025
+S8312,Dana Medina,21,Mathematics,3.0,65,2023,2027
+S5832,Julia Patel,22,Computer Science,3.7,115,2021,2025
+S5108,Lena Dubois,32,Data Science,3.6,35,2024,2028
+S1443,Farah Medina,22,Mathematics,2.9,93,2022,2027
+S6765,Lena Wei,20,Information Systems,3.6,37,2024,2029
+S6152,Hana Mensah,19,Data Science,2.5,41,2024,2028
+S4182,Kofi Ali,19,Information Systems,3.5,22,2025,2030
+S9436,Nora Ahmed,20,Mathematics,3.4,63,2023,2028
+S8512,Quinn Wei,20,Information Systems,three,39,2024,2028
+S7681,Uma Novak,19,Computer Science,2.6,8,2025,2029
+S1382,Sam Dubois,20,Data Science,3.5,7,2025,2029
+S4166,Yara Dubois,19,Computer Science,3.6,,2024,2029
+S3931,Chen Hughes,21,Data Science,2.7,66,2023,2027
+S7727,Yara Mills,22,Computer Science,3.6,123,2021,2026
+S5875,Mohit Fischer,19,Information Systems,3.1,34,2024,2028
+S3058,Victor Ali,35,Data Science,3.2,65,2023,2027
+S9522,Nora Khan,22,Information Systems,3.8,128,2021,2025
+S2632,Ivan Moreau,21,Computer Science,2.9,-20,2023,2027
+S3947,Kofi Mensah,19,Mathematics,3.1,25,2024,2028
+S3109,Dana Ali,22,Computer Science,3.2,109,2022,2026
+S1386,Yara Fischer,,Information Systems,3.7,36,2024,2029
+S9436,Nora Ahmed,20,Mathematics,3.4,63,2023,2028
+S3949,Diego Khan,27,Computer Science,3.1,8,2025,2030
+S6071,Ivan Carter,18,Information Systems,2.9,1,2025,2029
+S3074,Priya Nair,20,Mathematics,3.6,65,2023,2027
+S8900,Nora Mensah,23,Data Science,3.6,130,2021,2025
+S1971,Ivan Rao,20,Information Systems,3.2,77,2023,2027
+S9319,Aisha Nair,19,Computer Science,2.9,10,2025,2029
+S5832,Julia Patel,22,Computer Science,3.7,115,2021,2025
+S6896,Rosa Ito,23,Computer Science,3.4,95,2022,2026
+S6737,Omar Ramos,21,Computer Science,3.0,104,2022,2027
+S5179,Emma Mensah,twenty,Mathematics,3.5,75,2023,2027
+S9112,Lena Kim,32,Computer Science,3.5,7,2025,2029
+S7474,Dana Carter,22,Computer Science,3.8,122,2021,2026
+S8947,Carlos Medina,19,Information Systems,,41,2024,2029

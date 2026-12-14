@@ -1,0 +1,150 @@
+{
+  "seed": 2026015,
+  "rows": 38,
+  "types": [
+    "typo",
+    "missing",
+    "category",
+    "impossible",
+    "duplicate_row",
+    "cross",
+    "duplicate_row"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "duplicate_row",
+      "cells": [
+        [
+          "*",
+          3
+        ],
+        [
+          "*",
+          17
+        ]
+      ],
+      "detail": "exact copy of the row for S7934"
+    },
+    {
+      "id": "P2",
+      "type": "duplicate_row",
+      "cells": [
+        [
+          "*",
+          5
+        ],
+        [
+          "*",
+          9
+        ]
+      ],
+      "detail": "exact copy of the row for S5722"
+    },
+    {
+      "id": "P3",
+      "type": "cross",
+      "cells": [
+        [
+          "expected_graduation",
+          14
+        ]
+      ],
+      "detail": "expected_graduation: 2028 -> 2023"
+    },
+    {
+      "id": "P4",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          20
+        ]
+      ],
+      "detail": "major: 'Computer Science' -> 'Computer  Science'"
+    },
+    {
+      "id": "P5",
+      "type": "missing",
+      "cells": [
+        [
+          "credits_completed",
+          27
+        ]
+      ],
+      "detail": "credits_completed: 122 -> None"
+    },
+    {
+      "id": "P6",
+      "type": "typo",
+      "cells": [
+        [
+          "gpa",
+          34
+        ]
+      ],
+      "detail": "gpa: 3.2 -> 0.32"
+    },
+    {
+      "id": "P7",
+      "type": "impossible",
+      "cells": [
+        [
+          "age",
+          36
+        ]
+      ],
+      "detail": "age: 20 -> 5"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 7,
+    "8": 8,
+    "9": 5,
+    "10": 9,
+    "11": 10,
+    "12": 11,
+    "13": 12,
+    "14": 13,
+    "15": 14,
+    "16": 15,
+    "17": 3,
+    "18": 16,
+    "19": 17,
+    "20": 18,
+    "21": 19,
+    "22": 20,
+    "23": 21,
+    "24": 22,
+    "25": 23,
+    "26": 24,
+    "27": 25,
+    "28": 26,
+    "29": 27,
+    "30": 28,
+    "31": 29,
+    "32": 30,
+    "33": 31,
+    "34": 32,
+    "35": 33,
+    "36": 34,
+    "37": 35
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}

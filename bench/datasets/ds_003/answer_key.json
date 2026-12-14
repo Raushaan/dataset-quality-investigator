@@ -1,0 +1,154 @@
+{
+  "seed": 2026003,
+  "rows": 42,
+  "types": [
+    "typo",
+    "reused_id",
+    "missing",
+    "category",
+    "duplicate_row",
+    "subtle",
+    "impossible"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "subtle",
+      "cells": [
+        [
+          "age",
+          4
+        ]
+      ],
+      "detail": "age: 21 -> 14"
+    },
+    {
+      "id": "P2",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          8
+        ]
+      ],
+      "detail": "major: 'Data Science' -> 'Data  Science'"
+    },
+    {
+      "id": "P3",
+      "type": "missing",
+      "cells": [
+        [
+          "major",
+          10
+        ]
+      ],
+      "detail": "major: 'Mathematics' -> None"
+    },
+    {
+      "id": "P4",
+      "type": "typo",
+      "cells": [
+        [
+          "age",
+          12
+        ]
+      ],
+      "detail": "age: 20 -> 64"
+    },
+    {
+      "id": "P5",
+      "type": "duplicate_row",
+      "cells": [
+        [
+          "*",
+          15
+        ],
+        [
+          "*",
+          21
+        ]
+      ],
+      "detail": "exact copy of the row for S6349"
+    },
+    {
+      "id": "P6",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          31
+        ],
+        [
+          "student_id",
+          34
+        ]
+      ],
+      "detail": "S3350 reused for Tara Rao"
+    },
+    {
+      "id": "P7",
+      "type": "impossible",
+      "cells": [
+        [
+          "gpa",
+          41
+        ]
+      ],
+      "detail": "gpa: 3.3 -> 7.8"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 7,
+    "8": 8,
+    "9": 9,
+    "10": 10,
+    "11": 11,
+    "12": 12,
+    "13": 13,
+    "14": 14,
+    "15": 20,
+    "16": 15,
+    "17": 16,
+    "18": 17,
+    "19": 18,
+    "20": 19,
+    "21": 20,
+    "22": 21,
+    "23": 22,
+    "24": 23,
+    "25": 24,
+    "26": 25,
+    "27": 26,
+    "28": 27,
+    "29": 28,
+    "30": 29,
+    "31": null,
+    "32": 30,
+    "33": 31,
+    "34": 32,
+    "35": 33,
+    "36": 34,
+    "37": 35,
+    "38": 36,
+    "39": 37,
+    "40": 38,
+    "41": 39
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}

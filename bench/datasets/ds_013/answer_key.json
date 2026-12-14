@@ -1,0 +1,122 @@
+{
+  "seed": 2026013,
+  "rows": 30,
+  "types": [
+    "duplicate_row",
+    "reused_id",
+    "impossible",
+    "duplicate_row",
+    "format"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          2
+        ],
+        [
+          "student_id",
+          12
+        ]
+      ],
+      "detail": "S4731 reused for Yara Petrov"
+    },
+    {
+      "id": "P2",
+      "type": "duplicate_row",
+      "cells": [
+        [
+          "*",
+          3
+        ],
+        [
+          "*",
+          9
+        ]
+      ],
+      "detail": "exact copy of the row for S2522"
+    },
+    {
+      "id": "P3",
+      "type": "duplicate_row",
+      "cells": [
+        [
+          "*",
+          17
+        ],
+        [
+          "*",
+          22
+        ]
+      ],
+      "detail": "exact copy of the row for S6465"
+    },
+    {
+      "id": "P4",
+      "type": "format",
+      "cells": [
+        [
+          "age",
+          18
+        ]
+      ],
+      "detail": "age: 18 -> 'N/A?'"
+    },
+    {
+      "id": "P5",
+      "type": "impossible",
+      "cells": [
+        [
+          "age",
+          20
+        ]
+      ],
+      "detail": "age: 20 -> 210"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": null,
+    "3": 7,
+    "4": 2,
+    "5": 3,
+    "6": 4,
+    "7": 5,
+    "8": 6,
+    "9": 7,
+    "10": 8,
+    "11": 9,
+    "12": 10,
+    "13": 11,
+    "14": 12,
+    "15": 13,
+    "16": 14,
+    "17": 19,
+    "18": 15,
+    "19": 16,
+    "20": 17,
+    "21": 18,
+    "22": 19,
+    "23": 20,
+    "24": 21,
+    "25": 22,
+    "26": 23,
+    "27": 24,
+    "28": 25,
+    "29": 26
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}

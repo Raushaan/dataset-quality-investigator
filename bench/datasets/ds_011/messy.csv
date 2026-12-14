@@ -1,0 +1,39 @@
+student_id,name,age,major,gpa,credits_completed,enrollment_year,expected_graduation
+S8294,Dana Wei,21,Data Science,2.8,43,2024,2028
+S1905,George Moreau,21,Data Science,3.0,35,2024,2028
+S5991,Xavier Fischer,20,Data Science,3.0,66,2023,2027
+S4698,Priya Khan,19,Data Science,3.2,4,2025,2029
+S1895,Diego Sato,22,Mathematics,2.4,100,2022,2026
+S9337,Uma Mills,20,Mathematics,3.4,66,2023,2027
+S9065,Tara Carter,20,Information Systems,3.7,0,2025,2029
+S6238,Priya Haddad,21,Computer Science,3.6,95,2022,2026
+S2847,Zane Dubois,19,Mathematics,3.1,8,2025,2029
+S8920,Priya Ahmed,19,Information Systems,3.4,35,2024,2028
+S5163,Mohit Nair,21,Data Science,3.4,81,2023,2027
+S2177,Ivan Medina,21,Data Science,3.3,98,2022,2026
+S9097,Yara Sato,22,Data Science,3.1,134,2021,2025
+S5124,Omar Dubois,20,Computer Science,3.2,40,2024,2028
+S7937,Xavier Lopez,20,Computer Science,3.1,2,2025,2029
+S1510,Mohit Hughes,19,Data Science,3.4,41,2024,2028
+S1900,Wen Novak,18,Computer Science,0.35,4,2025,2030
+S5243,Dana Ramos,19,Information Systems,3.6,41,2024,2028
+S1530,Kofi Haddad,18,Information Systems,3.6,16,2025,2029
+S3290,Yara Lopez,32,Data Science,3.3,124,2021,2026
+S9173,Carlos Costa,21,Information Systems,-1.0,74,2023,2027
+S3220,Wen Rao,28,COMPUTER SCIENCE,3.3,109,2022,2026
+S4607,Aisha Carter,21,Mathematics,3.2,96,2022,2026
+S5020,George Haddad,30,Computer Science,3.0,1,2025,2030
+S8860,Xavier Ramos,24,Information Systems,3.7,128,2021,2026
+S5124,Omar Dubois,20,Computer Science,3.2,40,2024,2028
+S5343,Aisha Larsen,22,Data Science,3.8,136,2021,2025
+S9323,Carlos Berg,18,Data Science,3.1,4,2025,2029
+S9775,Wen Mensah,5,Computer Science,3.0,73,2023,2027
+S4515,Emma Ramos,22,Data Science,3.2,103,2022,2026
+S7261,Emma Carter,21,Data Science,3.1,101,2022,2026
+S7234,Yara Novak,22,Computer Science,3.2,-20,2022,2026
+S1805,Bea Silva,18,Computer Science,2.7,5,2025,2029
+S4032,Nora Hughes,31,Data Science,3.1,-20,2023,2028
+S4657,Zane Patel,21,Information Systems,3.4,98,2022,2026
+S2306,Wen Haddad,22,Computer Science,3.3,89,2022,2026
+S8956,Bea Ramos,21 yrs,Computer Science,3.5,0,2025,2029
+S6118,Nora Dubois,22,Data Science,3.3,98,2022,2027

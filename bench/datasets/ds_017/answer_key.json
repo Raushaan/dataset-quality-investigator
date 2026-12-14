@@ -1,0 +1,120 @@
+{
+  "seed": 2026017,
+  "rows": 28,
+  "types": [
+    "missing",
+    "subtle",
+    "subtle",
+    "format",
+    "subtle",
+    "cross"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "format",
+      "cells": [
+        [
+          "gpa",
+          3
+        ]
+      ],
+      "detail": "gpa: 4.0 -> '3,4'"
+    },
+    {
+      "id": "P2",
+      "type": "subtle",
+      "cells": [
+        [
+          "age",
+          6
+        ]
+      ],
+      "detail": "age: 32 -> 14"
+    },
+    {
+      "id": "P3",
+      "type": "missing",
+      "cells": [
+        [
+          "credits_completed",
+          11
+        ]
+      ],
+      "detail": "credits_completed: 24 -> None"
+    },
+    {
+      "id": "P4",
+      "type": "subtle",
+      "cells": [
+        [
+          "age",
+          16
+        ]
+      ],
+      "detail": "age: 21 -> 14"
+    },
+    {
+      "id": "P5",
+      "type": "cross",
+      "cells": [
+        [
+          "expected_graduation",
+          20
+        ]
+      ],
+      "detail": "expected_graduation: 2029 -> 2022"
+    },
+    {
+      "id": "P6",
+      "type": "subtle",
+      "cells": [
+        [
+          "age",
+          23
+        ]
+      ],
+      "detail": "age: 20 -> 14"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 7,
+    "8": 8,
+    "9": 9,
+    "10": 10,
+    "11": 11,
+    "12": 12,
+    "13": 13,
+    "14": 14,
+    "15": 15,
+    "16": 16,
+    "17": 17,
+    "18": 18,
+    "19": 19,
+    "20": 20,
+    "21": 21,
+    "22": 22,
+    "23": 23,
+    "24": 24,
+    "25": 25,
+    "26": 26,
+    "27": 27
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "ranges": {
+    "age": [
+      16,
+      80
+    ],
+    "gpa": [
+      0.0,
+      4.0
+    ],
+    "credits_completed": [
+      0,
+      200
+    ],
+    "enrollment_year": [
+      2015,
+      2026
+    ],
+    "expected_graduation": [
+      2015,
+      2032
+    ]
+  },
+  "allowed_values": {
+    "major": [
+      "Computer Science",
+      "Data Science",
+      "Information Systems",
+      "Mathematics"
+    ]
+  },
+  "comparisons": [
+    [
+      "expected_graduation",
+      ">=",
+      "enrollment_year"
+    ]
+  ]
+}

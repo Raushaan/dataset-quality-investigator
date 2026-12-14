@@ -1,0 +1,25 @@
+student_id,name,age,major,gpa,credits_completed,enrollment_year,expected_graduation
+S3504,Yara Medina,22,Data Science,3.0,99,2022,2026
+S3560,Dana Khan,20,Computer Science,3.7,60,2023,2027
+S4072,Dana Nair,23,Mathematics,3.0,127,2021,2026
+S8483,Chen Ito,18,Data Science,3.1,17,2025,2030
+S8846,Hana Lopez,21,Computer Science,3.2,37,2024,2028
+S1498,Priya Moreau,20,Computer Science,3.5,68,2023,2027
+S9051,Carlos Ramos,20,Computer Science,3.2,72,2023,2027
+S3724,Kofi Ahmed,22,Mathematics,3.1,93,2022,2026
+S2070,Farah Brooks,23,Computer Science,3.0,129,2021,2026
+S5540,Lena Carter,23,Mathematics,3.4,92,2022,2026
+S9198,Dana Berg,21,Information Systems,3.3,93,2022,2027
+S7962,Hana Mills,20,Information Systems,3.2,0,2025,2029
+S9476,Farah Singh,21,Data Science,3.5,88,2022,2026
+S6608,Omar Ahmed,20,Computer Science,2.6,15,2025,2029
+S7471,Zane Fischer,23,Data Science,3.1,92,2022,2026
+S1047,Carlos Rao,21,Data Science,2.9,60,2023,2027
+S7139,Uma Costa,21,Mathematics,3.2,94,2022,2026
+S8379,Amir Sato,19,Mathematics,3.0,36,2024,2028
+S6190,Victor Sato,29,Mathematics,2.8,40,2024,2028
+S3695,Sam Petrov,18,Information Systems,2.9,0,2025,2030
+S3292,Carlos Silva,20,Computer Science,3.4,65,2023,2027
+S3021,Zane Ahmed,23,Information Systems,3.7,125,2021,2025
+S5004,Aisha Ramos,19,Mathematics,3.5,6,2025,2030
+S5302,Priya Sato,20,Computer Science,3.5,70,2023,2027

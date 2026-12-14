@@ -1,0 +1,118 @@
+{
+  "seed": 2026014,
+  "rows": 34,
+  "types": [
+    "category",
+    "format",
+    "category",
+    "category",
+    "duplicate_row"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          7
+        ]
+      ],
+      "detail": "major: 'Data Science' -> 'Data  Science'"
+    },
+    {
+      "id": "P2",
+      "type": "duplicate_row",
+      "cells": [
+        [
+          "*",
+          8
+        ],
+        [
+          "*",
+          24
+        ]
+      ],
+      "detail": "exact copy of the row for S4715"
+    },
+    {
+      "id": "P3",
+      "type": "format",
+      "cells": [
+        [
+          "age",
+          10
+        ]
+      ],
+      "detail": "age: 33 -> 'N/A?'"
+    },
+    {
+      "id": "P4",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          12
+        ]
+      ],
+      "detail": "major: 'Data Science' -> 'data science'"
+    },
+    {
+      "id": "P5",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          14
+        ]
+      ],
+      "detail": "major: 'Information Systems' -> 'Information  Systems'"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 7,
+    "8": 8,
+    "9": 9,
+    "10": 10,
+    "11": 11,
+    "12": 12,
+    "13": 13,
+    "14": 14,
+    "15": 15,
+    "16": 16,
+    "17": 17,
+    "18": 18,
+    "19": 19,
+    "20": 20,
+    "21": 21,
+    "22": 22,
+    "23": 23,
+    "24": 8,
+    "25": 24,
+    "26": 25,
+    "27": 26,
+    "28": 27,
+    "29": 28,
+    "30": 29,
+    "31": 30,
+    "32": 31,
+    "33": 32
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}

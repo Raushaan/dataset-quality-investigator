@@ -1,0 +1,110 @@
+{
+  "seed": 2026018,
+  "rows": 26,
+  "types": [
+    "duplicate_row",
+    "typo",
+    "missing",
+    "cross",
+    "typo"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "duplicate_row",
+      "cells": [
+        [
+          "*",
+          7
+        ],
+        [
+          "*",
+          25
+        ]
+      ],
+      "detail": "exact copy of the row for S6094"
+    },
+    {
+      "id": "P2",
+      "type": "cross",
+      "cells": [
+        [
+          "expected_graduation",
+          8
+        ]
+      ],
+      "detail": "expected_graduation: 2026 -> 2021"
+    },
+    {
+      "id": "P3",
+      "type": "typo",
+      "cells": [
+        [
+          "gpa",
+          10
+        ]
+      ],
+      "detail": "gpa: 3.3 -> 0.33"
+    },
+    {
+      "id": "P4",
+      "type": "missing",
+      "cells": [
+        [
+          "age",
+          18
+        ]
+      ],
+      "detail": "age: 21 -> None"
+    },
+    {
+      "id": "P5",
+      "type": "typo",
+      "cells": [
+        [
+          "gpa",
+          24
+        ]
+      ],
+      "detail": "gpa: 2.7 -> 0.27"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 24,
+    "8": 7,
+    "9": 8,
+    "10": 9,
+    "11": 10,
+    "12": 11,
+    "13": 12,
+    "14": 13,
+    "15": 14,
+    "16": 15,
+    "17": 16,
+    "18": 17,
+    "19": 18,
+    "20": 19,
+    "21": 20,
+    "22": 21,
+    "23": 22,
+    "24": 23,
+    "25": 24
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}

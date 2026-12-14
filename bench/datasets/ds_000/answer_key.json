@@ -1,0 +1,125 @@
+{
+  "seed": 2026000,
+  "rows": 29,
+  "types": [
+    "reused_id",
+    "reused_id",
+    "reused_id",
+    "subtle",
+    "duplicate_row"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "duplicate_row",
+      "cells": [
+        [
+          "*",
+          2
+        ],
+        [
+          "*",
+          6
+        ]
+      ],
+      "detail": "exact copy of the row for S6562"
+    },
+    {
+      "id": "P2",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          3
+        ],
+        [
+          "student_id",
+          12
+        ]
+      ],
+      "detail": "S6161 reused for Tara Hughes"
+    },
+    {
+      "id": "P3",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          5
+        ],
+        [
+          "student_id",
+          28
+        ]
+      ],
+      "detail": "S9966 reused for Zane Haddad"
+    },
+    {
+      "id": "P4",
+      "type": "subtle",
+      "cells": [
+        [
+          "gpa",
+          15
+        ]
+      ],
+      "detail": "gpa: 3.7 -> 4.2"
+    },
+    {
+      "id": "P5",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          24
+        ],
+        [
+          "student_id",
+          25
+        ]
+      ],
+      "detail": "S1915 reused for Priya Costa"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 2,
+    "7": 6,
+    "8": 7,
+    "9": 8,
+    "10": 9,
+    "11": 10,
+    "12": null,
+    "13": 11,
+    "14": 12,
+    "15": 13,
+    "16": 14,
+    "17": 15,
+    "18": 16,
+    "19": 17,
+    "20": 18,
+    "21": 19,
+    "22": 20,
+    "23": 21,
+    "24": null,
+    "25": 22,
+    "26": 23,
+    "27": 24,
+    "28": null
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}

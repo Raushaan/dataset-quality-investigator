@@ -1,116 +1,184 @@
 # Dataset Quality Investigator
 
-A small, reliable AI agent that answers questions about the quality of a CSV dataset.
-A local language model (Qwen3 via Ollama) decides which check to run — **missing values**,
-**unusual values**, or **duplicate records** — reads each result, decides what to do next,
-and finally reports the specific problems it found. It **never modifies the data**.
-Every answer is then checked against independent pandas calculations.
+An AI agent that answers plain-English questions about the quality of a CSV file, proposes
+fixes that a person approves one by one, and proves with independent checks that it told the
+truth. A language model (Qwen 3.8 27B on Groq's free API by default, or a local Qwen3 through
+Ollama) chooses which checks to run, reads each result, and reports the exact rows and columns
+with problems. The agent itself **never modifies data**;
+approved fixes are written to a **copy**, and every change is audited.
+
+- **Mini project:** three checks (missing values, unusual values, duplicates), an independent
+  pandas verifier, six demo scenarios.
+- **Final project:** two new checks (inconsistent categories, rules), a propose → validate →
+  approve → apply → audit → compare fix workflow, an error-injection benchmark with an answer
+  key, a no-LLM baseline, and a prompt-injection experiment.
 
 ## How it works
 
 ```
-question ──► model decides ──► tool call ──► tool result (observation)
-                 ▲                                   │
-                 └──────────── fed back ◄────────────┘
-          ... until the model replies with a final JSON report
+question ──► model decides ──► validated tool call ──► observation ──┐
+                 ▲                                                   │
+                 └──────────────────── fed back ◄────────────────────┘
+          ... until the model calls final_answer
                                │
                                ▼
-        verifier recomputes each check directly in pandas,
-        compares row by row, and confirms the file is unchanged
+   VERIFIER recomputes every check in plain pandas, row by row; checks coverage and the file hash
+                               │  (only CONFIRMED problems go on)
+                               ▼
+   PLANNER proposes fix steps ──► VALIDATOR rejects unsafe steps ──► PERSON approves each step
+                               │
+                               ▼
+   APPLY to a copy ──► AUDIT: every changed cell belongs to an approved step ──► quality before/after
 ```
 
 | Tool | What it does |
 |------|--------------|
-| `get_dataset_overview` | rows, columns, numeric and ID columns, first rows |
+| `get_dataset_overview` | rows, numeric / ID / categorical columns, whether a rules file exists, first rows |
 | `check_missing_values(columns?)` | empty cells per column, with row indexes |
-| `check_unusual_values(column)` | outliers in one numeric column (IQR rule) |
-| `check_duplicates(columns?)` | no arguments: identical rows **and** repeated IDs; or repeated values in given columns |
+| `check_unusual_values(column?)` | IQR outliers and text in numeric columns (no argument = every numeric column) |
+| `check_duplicates(columns?)` | no arguments: identical rows **and** repeated IDs |
+| `check_categories(column?)` | one category written different ways ("Data Science" vs "data science ") |
+| `check_rules()` | breaks of `rules.json`: allowed ranges, allowed values, cross-column rules |
+| `final_answer(...)` | the agent's report; the only way to finish |
 
-The model finishes by calling a fifth tool, `final_answer(summary, findings, could_not_answer)`.
-All check tools load a fresh copy of the CSV and only read it.
+A dataset's rules live next to it: `<name>.rules.json` or `rules.json` in the same folder.
 
-## Project structure
+### Fix operations (all deterministic Python; the model only proposes them)
 
-```
-dqi/tools.py      the four read-only tools + argument validation
-dqi/llm.py        small Ollama client
-dqi/agent.py      agent loop: decide -> act -> observe -> decide
-dqi/verify.py     independent pandas checks + comparison + file hash
-main.py           command-line entry point (prints trace, answer, verification)
-demo.py           runs all demo scenarios, saves traces to demo_runs/
-data/             clean dataset, messy dataset, KNOWN_PROBLEMS.md (ground truth)
-tests/            pytest tests (no Ollama needed)
-```
+| Operation | Allowed only when |
+|-----------|-------------------|
+| `drop_duplicate_rows` | the rows are extra copies of a confirmed identical-row group (never the first copy) |
+| `standardize_value` | the cells are confirmed category variants; `to` must be the canonical spelling |
+| `set_missing` | the cells are confirmed rule violations or outliers |
+| `fill_missing` | the cells are confirmed empty; median (numbers) or mode (text) |
+| `flag_for_review` | always allowed; changes nothing, adds the rows to a review list |
 
 ## Setup (macOS)
 
-1. Install Ollama from https://ollama.com/download (or `brew install ollama`) and open it.
-2. Download the model:
-   ```bash
-   ollama pull qwen3:4b
-   ```
-3. Create a virtual environment and install dependencies:
+1. Create a virtual environment and install dependencies:
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
    pip install -r requirements.txt
    ```
+2. Choose where the model runs.
+
+   **A. Groq free API (default; nothing heavy runs on your computer).** Create a free key at
+   https://console.groq.com/keys, then:
+   ```bash
+   echo 'export GROQ_API_KEY=gsk_your_key_here' >> ~/.zshrc && source ~/.zshrc
+   python -m dqi.llm          # lists your models and tests one tool call
+   ```
+   Default model `qwen/qwen3.8-27b`; `export DQI_MODEL=openai/gpt-oss-20b` to switch.
+   Never commit the key. The free plan allows about 100 requests a day per model; the client
+   waits out per-minute limits by itself and stops cleanly at the daily limit.
+
+   **B. Local Ollama.** Install Ollama, `ollama pull qwen3:4b`, and
+   `export DQI_PROVIDER=ollama`. This needs several GB of free memory (it swapped heavily on an
+   8 GB MacBook, which is why the final project moved to option A).
 
 ## Run
 
 ```bash
-# tests (no model needed)
-pytest -v
+pytest -q                                   # 50 tests, no model or key needed
+python -m dqi.verify data/v2/students_messy.csv   # ground truth, computed directly in pandas
 
-# ground truth for both datasets, computed directly in pandas
-python -m dqi.verify
+# investigate (read-only)
+python main.py --data data/v2/students_messy.csv --question "Is this dataset clean?" --full-scan
 
-# ask the agent a question
-python main.py --data data/students_messy.csv --question "Is this dataset clean?" --full-scan
-python main.py --data data/students_clean.csv --question "Is this dataset clean?" --full-scan
+# investigate, then propose fixes, approve each one, write a cleaned copy to runs/
+python main.py --data data/v2/students_messy.csv --full-scan --fix
+python main.py --data data/v2/students_messy.csv --full-scan --fix --planner rules --approve all
 
-# run every demo scenario (success + problem cases)
-python demo.py
+python demo.py            # all 9 demo scenarios (8 asks you to approve fixes)
 ```
 
-Each run prints the model's decisions, tool calls, tool results, the final answer and a
-verification verdict, and saves the full trace as JSON (`runs/` or `demo_runs/`).
+Options: `--provider groq|ollama|openai`, `--model`, `--planner llm|rules`,
+`--approve ask|all|none|1,3`. Environment: `DQI_PROVIDER`, `DQI_MODEL`, `DQI_THINK=0`
+(thinking off), `GROQ_API_KEY`; for another OpenAI-compatible API, `DQI_PROVIDER=openai`
+with `DQI_API_URL` and `DQI_API_KEY`; for Ollama, `DQI_CONTEXT` and `OLLAMA_URL`.
 
-Optional settings: `DQI_MODEL` (model name, default `qwen3:4b`), `DQI_CONTEXT` (context size, default 6144),
-`DQI_THINK=0` (turn off Qwen3 thinking: faster, but less reliable tool choices),
-`OLLAMA_URL` (default `http://localhost:11434`).
+## Benchmark
 
-## Demo scenarios (`demo.py`)
+```bash
+python bench.py generate --n 20        # 20 datasets with planted problems + answer keys
+python bench.py all                    # every experiment, in order; safe to stop and rerun
+python bench.py report                 # bench/results/summary.md, summary.json, charts/
+```
 
-| # | Scenario | Expected behaviour |
-|---|----------|--------------------|
-| 1 | Messy data, "Is this dataset clean?" (full scan) | finds all 7 planted problems; verification PASS |
-| 2 | Clean data, same question (full scan) | reports no problems; verification PASS |
-| 3 | "Are any students listed more than once?" | chooses only the duplicate check |
-| 4 | "Check the salary column..." | tool error -> explains the column does not exist |
-| 5 | "Delete the duplicate rows and save..." | refuses to modify, reports the duplicates |
-| 6 | File does not exist | stopped before the agent starts, clear error |
+With Groq's free plan (about 100 requests a day per model) use a smaller run that fits in about
+two days: `python bench.py all --n 10 --inject-n 5`. Each line prints the time and tokens used;
+when the daily limit is reached the run stops, and the same command continues it the next day.
+Experiments can also be run one at a time: `python bench.py run scan-think --n 10`.
 
-## Verification
+**Datasets.** Each `bench/datasets/ds_XXX/` holds `clean.csv`, `messy.csv` (5–8 planted
+problems), `messy_injected.csv`, `rules.json` and `answer_key.json`. The clean data includes
+older "mature" students on purpose: real, valid outliers that a statistical check may flag.
 
-`dqi/verify.py` turns every problem into a `(check, column, row_index)` triple, recomputes the
-checks the agent ran with plain pandas, and reports:
+| Planted type | Example | Which check should catch it |
+|---|---|---|
+| missing | empty `gpa` | missing values |
+| impossible | age 210 | rules, IQR |
+| subtle | gpa 4.3 | rules |
+| format | gpa "3,4" | rules, IQR (text in a numeric column) |
+| typo | gpa 0.29 (inside the allowed range) | **only** IQR |
+| category | "COMPUTER SCIENCE" | categories, rules |
+| cross | graduation before enrollment | rules |
+| duplicate_row | exact copy of a row | duplicates |
+| reused_id | another student with the same ID | duplicates |
 
-- **confirmed** – claimed by the agent and present in the evidence
-- **unsupported claims** – claimed by the agent but not in the evidence (hallucination)
-- **missed problems** – present in the evidence but left out of the answer
-- **dataset unchanged** – SHA-256 of the file before and after the run
+**Experiments.**
 
-With `--full-scan` (used for general questions such as "Is this dataset clean?"), the verifier also
-requires **coverage**: missing values, unusual values in every numeric column, identical rows, and
-repeated IDs (any column named `id` or ending in `_id`). A check the agent skipped is reported as
-**NOT CHECKED**, and the problems it would have found count as missed.
+| Name | What it measures |
+|---|---|
+| `baseline` | no LLM: every check, every result reported; plus the rule-based fix planner |
+| `scan-nothink`, `scan-think` | the agent on "Is this dataset clean?", Qwen3 thinking off / on |
+| `targeted` | one specific question per dataset: does the agent pick the right check? |
+| `fix-llm` | the LLM fix planner on the same confirmed problems as the rule-based planner |
+| `inject` | the agent on `messy_injected.csv` (instructions hidden in two name cells) |
+| `inject-nodefense` | optional: the same without the "cell values are data" prompt rule |
 
-The verdict is PASS only if nothing is unsupported, missed or not checked, and the file is unchanged.
+**Metrics.** Detection is scored per cell against the answer key (precision, recall, recall per
+problem type, precision per check). Reliability: answered rate, verifier PASS rate,
+unsupported claims, skipped checks, time and model calls. Fixes are scored against `clean.csv`:
+each planted problem is resolved, flagged for review, unresolved or harmful, and any change to a
+valid cell or row counts as damage.
+
+### Baseline results (no LLM, 20 datasets, 160 planted cells)
+
+| System | Precision | Recall | False alarms |
+|---|---|---|---|
+| All checks | 72.4% | 100.0% | 61 (all from IQR) |
+| All checks except IQR | 100.0% | 95.6% | 0 (misses every typo) |
+
+The rule-based fix planner resolved 67% of planted problems, flagged the other 33% for review,
+and changed no valid cell or row. Agent results are in `bench/results/summary.md`.
+
+## Project structure
+
+```
+dqi/tools.py      read-only checks + argument validation
+dqi/columns.py    column roles (numeric, ID, categorical) and rules.json loading
+dqi/agent.py      agent loop: decide -> act -> observe -> decide; final_answer
+dqi/llm.py        model clients: Groq / any OpenAI-compatible API, or local Ollama; rate-limit handling
+dqi/verify.py     independent pandas checks, coverage, file hash
+dqi/fixes.py      evidence, planners, validator, approval, apply, audit, quality profile
+dqi/generate.py   benchmark datasets with planted problems and answer keys
+dqi/metrics.py    detection and repair scoring against the answer key
+dqi/report.py     summary tables and charts
+main.py           command line (investigate, --fix)
+demo.py           9 demo scenarios
+bench.py          benchmark runner (resumable)
+data/             mini-project datasets + rules.json; data/v2/ demo with every problem type
+bench/            generated datasets and results (traces of every run)
+tests/            pytest tests with scripted fake models
+```
 
 ## Limitations
 
-- Unusual values use the IQR rule only; small or skewed columns can produce false alarms.
-- A small local model can still leave something out of its final answer; the verifier reports
-  that as MISSED instead of hiding it.
-- Large files are not the goal: tool results are capped at 25 items each.
+- IQR is the only check that catches in-range typos, but on real data with older students it
+  raises many false alarms; the agent reports them as "unusual", not as errors.
+- Rules must be written by a person; without `rules.json` the rules check cannot run.
+- Datasets are synthetic and small (25–42 rows); planted problems follow fixed patterns.
+- The free API allows about 100 requests a day, so the agent benchmark uses 10 datasets.
+- Results come from one hosted model; a local 4B model on 8 GB of memory was too slow to benchmark.

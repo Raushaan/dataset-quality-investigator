@@ -15,7 +15,11 @@
 
 `check_duplicates()` with no arguments reports both kinds: identical rows [1, 20] and the repeated ID [8, 21].
 Exact copies are counted once (as identical rows), so rows 1 and 20 are not reported again as a repeated ID.
-A complete, correct answer therefore contains 9 (check, column, row_index) entries.
+A complete, correct answer therefore contained 9 (check, column, row_index) entries in the mini project.
+
+**Final project:** `data/rules.json` adds a rules check (ranges and allowed majors). The impossible
+age (row 4) and GPA (row 13) also break those rules, so a full scan now has **11** entries: the 9 above
+plus `(rules, age, 4)` and `(rules, gpa, 13)`. The richer v2 demo dataset is in `data/v2/`.
 
 `students_clean.csv` has none of these problems: every check returns nothing.
 Check this yourself without the agent: `python -m dqi.verify`

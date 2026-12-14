@@ -1,0 +1,153 @@
+{
+  "seed": 2026009,
+  "rows": 33,
+  "types": [
+    "subtle",
+    "category",
+    "cross",
+    "subtle",
+    "reused_id",
+    "impossible",
+    "cross",
+    "missing"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "subtle",
+      "cells": [
+        [
+          "gpa",
+          3
+        ]
+      ],
+      "detail": "gpa: 2.8 -> 4.2"
+    },
+    {
+      "id": "P2",
+      "type": "cross",
+      "cells": [
+        [
+          "expected_graduation",
+          4
+        ]
+      ],
+      "detail": "expected_graduation: 2027 -> 2021"
+    },
+    {
+      "id": "P3",
+      "type": "cross",
+      "cells": [
+        [
+          "expected_graduation",
+          5
+        ]
+      ],
+      "detail": "expected_graduation: 2025 -> 2020"
+    },
+    {
+      "id": "P4",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          6
+        ]
+      ],
+      "detail": "major: 'Computer Science' -> 'Computer Science '"
+    },
+    {
+      "id": "P5",
+      "type": "impossible",
+      "cells": [
+        [
+          "age",
+          22
+        ]
+      ],
+      "detail": "age: 24 -> 5"
+    },
+    {
+      "id": "P6",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          24
+        ],
+        [
+          "student_id",
+          32
+        ]
+      ],
+      "detail": "S6638 reused for Quinn Moreau"
+    },
+    {
+      "id": "P7",
+      "type": "missing",
+      "cells": [
+        [
+          "major",
+          25
+        ]
+      ],
+      "detail": "major: 'Data Science' -> None"
+    },
+    {
+      "id": "P8",
+      "type": "subtle",
+      "cells": [
+        [
+          "gpa",
+          29
+        ]
+      ],
+      "detail": "gpa: 3.0 -> 4.3"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 7,
+    "8": 8,
+    "9": 9,
+    "10": 10,
+    "11": 11,
+    "12": 12,
+    "13": 13,
+    "14": 14,
+    "15": 15,
+    "16": 16,
+    "17": 17,
+    "18": 18,
+    "19": 19,
+    "20": 20,
+    "21": 21,
+    "22": 22,
+    "23": 23,
+    "24": 24,
+    "25": 25,
+    "26": 26,
+    "27": 27,
+    "28": 28,
+    "29": 29,
+    "30": 30,
+    "31": 31,
+    "32": null
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}

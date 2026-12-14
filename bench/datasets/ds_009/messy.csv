@@ -1,0 +1,34 @@
+student_id,name,age,major,gpa,credits_completed,enrollment_year,expected_graduation
+S1104,Aisha Wei,18,Information Systems,2.8,14,2025,2029
+S4853,Farah Nair,20,Information Systems,3.4,10,2025,2030
+S5070,Yara Ramos,20,Data Science,2.5,25,2024,2029
+S7637,Kofi Khan,32,Information Systems,4.2,95,2022,2026
+S1033,Ivan Silva,22,Information Systems,3.0,102,2022,2021
+S6908,Emma Ito,23,Data Science,3.3,139,2021,2020
+S4425,Sam Carter,20,Computer Science ,3.0,68,2023,2028
+S6053,Carlos Costa,24,Computer Science,3.1,128,2021,2026
+S1275,Nora Rao,22,Computer Science,2.7,127,2021,2026
+S6951,Kofi Haddad,22,Mathematics,2.8,100,2022,2026
+S5777,Carlos Ito,22,Mathematics,3.0,100,2022,2026
+S4301,Rosa Silva,22,Information Systems,3.5,128,2021,2026
+S6516,Lena Singh,20,Computer Science,3.5,31,2024,2028
+S7418,Tara Mills,30,Data Science,3.4,73,2023,2027
+S6155,Kofi Ahmed,20,Computer Science,3.7,47,2024,2028
+S3418,Diego Brooks,19,Computer Science,3.7,16,2025,2029
+S5545,Amir Larsen,19,Mathematics,3.6,40,2024,2028
+S2635,Wen Berg,19,Data Science,3.2,7,2025,2029
+S7831,Nora Ramos,22,Information Systems,3.1,94,2022,2026
+S2777,Omar Carter,21,Data Science,3.5,96,2022,2026
+S5153,Ivan Rao,18,Information Systems,3.1,6,2025,2029
+S6318,Victor Patel,22,Information Systems,2.9,125,2021,2025
+S6567,Diego Petrov,5,Data Science,3.4,129,2021,2026
+S3073,Emma Dubois,20,Computer Science,2.4,70,2023,2027
+S6638,Chen Moreau,22,Data Science,3.5,128,2021,2025
+S7445,Nora Okafor,21,,3.8,66,2023,2027
+S3498,Dana Fischer,21,Information Systems,3.4,59,2023,2027
+S4313,Kofi Sato,18,Computer Science,3.9,13,2025,2029
+S4452,Diego Ramos,21,Data Science,2.9,93,2022,2026
+S6761,Yara Sato,18,Information Systems,4.3,9,2025,2030
+S6418,Victor Ramos,22,Computer Science,3.0,108,2022,2026
+S8464,Yara Brooks,22,Data Science,3.2,127,2021,2026
+S6638,Quinn Moreau,18,Mathematics,2.5,7,2025,2029

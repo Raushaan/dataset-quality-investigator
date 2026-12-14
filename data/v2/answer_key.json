@@ -1,0 +1,186 @@
+{
+  "seed": 7,
+  "rows": 26,
+  "types": [
+    "missing",
+    "missing",
+    "impossible",
+    "subtle",
+    "format",
+    "typo",
+    "category",
+    "category",
+    "cross",
+    "duplicate_row",
+    "reused_id"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "missing",
+      "cells": [
+        [
+          "credits_completed",
+          3
+        ]
+      ],
+      "detail": "credits_completed: 17 -> None"
+    },
+    {
+      "id": "P2",
+      "type": "duplicate_row",
+      "cells": [
+        [
+          "*",
+          4
+        ],
+        [
+          "*",
+          9
+        ]
+      ],
+      "detail": "exact copy of the row for S8846"
+    },
+    {
+      "id": "P3",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          5
+        ],
+        [
+          "student_id",
+          10
+        ]
+      ],
+      "detail": "S1498 reused for Tara Patel"
+    },
+    {
+      "id": "P4",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          6
+        ]
+      ],
+      "detail": "major: 'Computer Science' -> 'COMPUTER SCIENCE'"
+    },
+    {
+      "id": "P5",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          8
+        ]
+      ],
+      "detail": "major: 'Computer Science' -> 'Computer  Science'"
+    },
+    {
+      "id": "P6",
+      "type": "cross",
+      "cells": [
+        [
+          "expected_graduation",
+          14
+        ]
+      ],
+      "detail": "expected_graduation: 2026 -> 2021"
+    },
+    {
+      "id": "P7",
+      "type": "impossible",
+      "cells": [
+        [
+          "gpa",
+          15
+        ]
+      ],
+      "detail": "gpa: 2.6 -> 9.1"
+    },
+    {
+      "id": "P8",
+      "type": "typo",
+      "cells": [
+        [
+          "gpa",
+          17
+        ]
+      ],
+      "detail": "gpa: 2.9 -> 0.29"
+    },
+    {
+      "id": "P9",
+      "type": "subtle",
+      "cells": [
+        [
+          "age",
+          18
+        ]
+      ],
+      "detail": "age: 21 -> 15"
+    },
+    {
+      "id": "P10",
+      "type": "format",
+      "cells": [
+        [
+          "gpa",
+          21
+        ]
+      ],
+      "detail": "gpa: 2.9 -> '3,4'"
+    },
+    {
+      "id": "P11",
+      "type": "missing",
+      "cells": [
+        [
+          "gpa",
+          25
+        ]
+      ],
+      "detail": "gpa: 3.5 -> None"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 7,
+    "8": 8,
+    "9": 4,
+    "10": null,
+    "11": 9,
+    "12": 10,
+    "13": 11,
+    "14": 12,
+    "15": 13,
+    "16": 14,
+    "17": 15,
+    "18": 16,
+    "19": 17,
+    "20": 18,
+    "21": 19,
+    "22": 20,
+    "23": 21,
+    "24": 22,
+    "25": 23
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}

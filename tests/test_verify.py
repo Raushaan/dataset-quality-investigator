@@ -50,6 +50,8 @@ ALL_CALLS = [
     *[{"name": "check_unusual_values", "args": {"column": c}, "result": {"ok": True}}
       for c in ["age", "gpa", "credits_completed", "enrollment_year"]],
     {"name": "check_duplicates", "args": {}, "result": {"ok": True}},
+    {"name": "check_categories", "args": {}, "result": {"ok": True}},
+    {"name": "check_rules", "args": {}, "result": {"ok": True}},
 ]
 ALL_FINDINGS = [
     {"check": "missing_values", "column": "age", "rows": [2]},
@@ -59,6 +61,8 @@ ALL_FINDINGS = [
     {"check": "unusual_values", "column": "gpa", "rows": [13]},
     {"check": "duplicates", "column": None, "rows": [1, 20]},
     {"check": "duplicates", "column": "student_id", "rows": [8, 21]},
+    {"check": "rules", "column": "age", "rows": [4]},
+    {"check": "rules", "column": "gpa", "rows": [13]},
 ]
 
 
@@ -75,4 +79,4 @@ def test_full_scan_flags_skipped_checks():
 
 def test_full_scan_passes_when_everything_checked():
     report = verify(MESSY, answer(ALL_FINDINGS), ALL_CALLS, file_fingerprint(MESSY), full_scan=True)
-    assert report["passed"] and report["not_checked"] == [] and len(report["confirmed"]) == 9
+    assert report["passed"] and report["not_checked"] == [] and len(report["confirmed"]) == 11

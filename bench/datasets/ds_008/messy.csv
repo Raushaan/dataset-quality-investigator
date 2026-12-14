@@ -1,0 +1,43 @@
+student_id,name,age,major,gpa,credits_completed,enrollment_year,expected_graduation
+S2533,Uma Nair,20,Data Science,3.5,32,2024,2028
+S8720,Yara Khan,22,Computer Science,3.8,126,2021,2025
+S3507,Julia Haddad,24,Computer Science,2.5,134,2021,2025
+S5427,Ben Ramos,20,Computer Science,3.0,37,2024,2028
+S1904,Yara Larsen,20,Computer Science,2.8,75,2023,2027
+S6334,Priya Moreau,21,Information Systems,3.6,100,2022,2026
+S9138,Tara Mills,19,Information Systems,3.0,34,2024,2028
+S2530,Omar Hughes,20,Data Science,2.8,32,2024,2028
+S1068,Wen Kim,21,Mathematics,3.4,67,2023,2027
+S1740,Yara Ali,21,Computer Science,3.2,71,2023,2028
+S3263,Ivan Berg,21,Computer Science,3.0,24,2024,2029
+S2941,Ivan Mensah,18,Computer Science,2.8,9,2025,2029
+S7985,Wen Carter,20,Computer Science,3.2,68,2023,2028
+S4911,George Kim,20,Data Science,3.0,44,2024,2029
+S7152,Wen Okafor,23,Data Science,3.7,108,2022,2026
+S7863,Yara Nair,21,Computer Science,2.9,95,2022,2026
+S2351,Lena Nair,20,Mathematics,2.9,62,2023,2028
+S6273,Quinn Ramos,21,Mathematics,3.1,71,2023,2028
+S7152,Wen Lopez,23,Mathematics,3.2,133,2021,2026
+S8345,Diego Brooks,34,Information Systems,3.2,102,2022,2026
+S5498,Amir Khan,34,Computer Science,3.7,99,2022,2026
+S4395,Lena Costa,23,,3.5,117,2021,2025
+S8345,Ben Singh,34,Computer Science,2.9,128,2021,2025
+S3127,Uma Rao,19,Mathematics,3.4,9,2025,2029
+S9919,Aisha Sato,24,Computer Science,3.2,120,2021,2025
+S5607,Chen Okafor,21,Information Systems,3.2,65,2023,2028
+S7735,Ivan Moreau,19,Information Systems,3.2,36,2024,2028
+S2151,Zane Berg,19,Computer Science,3.8,43,2024,2028
+S6449,Quinn Haddad,22,Mathematics,3.3,98,2022,2026
+S2167,Hana Mensah,20,Mathematics,3.3,76,2023,2027
+S3181,Yara Dubois,20,Data Science,2.4,74,2023,2027
+S1680,Amir Medina,18,Information Systems,3.4,9,2025,2030
+S9650,Victor Fischer,23,Computer Science,3.8,132,2021,2025
+S3693,Amir Haddad,29,Information Systems,3.5,133,2021,2025
+S4005,Hana Carter,23,Information Systems,2.4,98,2022,2027
+S3198,Julia Kim,19,Computer Science,2.7,38,2024,2028
+S3594,Aisha Ito,18,Computer Science,3.8,0,2025,2030
+S4543,Yara Mills,20,Mathematics,3.5,24,2024,2028
+S6655,Xavier Nair,20,DATA SCIENCE,2.5,43,2024,2028
+S4424,Chen Petrov,21,Information Systems,3.4,63,2023,2028
+S6187,Priya Rao,19,Computer Science,3.3,44,2024,2023
+S6860,Rosa Lopez,19,Information Systems,2.9,0,2025,2029

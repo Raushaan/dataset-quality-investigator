@@ -22,9 +22,12 @@ def test_missing_values_found_in_messy():
 
 
 def test_unusual_values_found_in_messy():
-    assert [u["row_index"] for u in result("check_unusual_values", {"column": "age"})["unusual"]] == [4]
-    assert [u["row_index"] for u in result("check_unusual_values", {"column": "gpa"})["unusual"]] == [13]
-    assert result("check_unusual_values", {"column": "credits_completed"})["unusual"] == []
+    cols = result("check_unusual_values", {})["columns"]          # no arguments = every numeric column
+    assert [u["row_index"] for u in cols["age"]["unusual"]] == [4]
+    assert [u["row_index"] for u in cols["gpa"]["unusual"]] == [13]
+    assert cols["credits_completed"]["unusual"] == []
+    one = result("check_unusual_values", {"column": "age"})["columns"]
+    assert list(one) == ["age"]
 
 
 def test_duplicates_found_in_messy():
@@ -36,8 +39,9 @@ def test_duplicates_found_in_messy():
 
 def test_clean_dataset_has_no_problems():
     assert result("check_missing_values", {}, CLEAN)["total_missing_cells"] == 0
-    for col in NUMERIC:
-        assert result("check_unusual_values", {"column": col}, CLEAN)["unusual_count"] == 0
+    assert result("check_unusual_values", {}, CLEAN)["unusual_count"] == 0
+    assert result("check_rules", {}, CLEAN)["violation_count"] == 0
+    assert result("check_categories", {}, CLEAN)["problem_count"] == 0
     r = result("check_duplicates", {}, CLEAN)
     assert r["identical_rows"]["duplicate_groups"] == [] and r["repeated_ids"] == {"student_id": []}
 
@@ -54,10 +58,10 @@ def test_text_column_rejected_for_outlier_check():
 
 def test_invalid_tool_and_arguments_rejected():
     assert not run_tool("delete_rows", {}, MESSY)["ok"]
-    assert not run_tool("check_unusual_values", {}, MESSY)["ok"]          # missing column
+    assert not run_tool("check_rules", {"column": "age"}, MESSY)["ok"]  # unknown argument
     assert not run_tool("check_missing_values", {"rows": [1]}, MESSY)["ok"]  # unknown argument
     out = run_tool("check_unusual_values", {"columns": ["age", "gpa"]}, MESSY)
-    assert not out["ok"] and "once for each numeric column" in out["error"]
+    assert not out["ok"] and "ONE column" in out["error"]
 
 
 def test_tools_never_modify_the_file():

@@ -1,0 +1,147 @@
+{
+  "seed": 2026004,
+  "rows": 27,
+  "types": [
+    "missing",
+    "category",
+    "typo",
+    "missing",
+    "impossible",
+    "category",
+    "reused_id",
+    "format"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          2
+        ]
+      ],
+      "detail": "major: 'Data Science' -> 'Data  Science'"
+    },
+    {
+      "id": "P2",
+      "type": "typo",
+      "cells": [
+        [
+          "gpa",
+          3
+        ]
+      ],
+      "detail": "gpa: 3.4 -> 0.34"
+    },
+    {
+      "id": "P3",
+      "type": "format",
+      "cells": [
+        [
+          "gpa",
+          4
+        ]
+      ],
+      "detail": "gpa: 3.1 -> '3,4'"
+    },
+    {
+      "id": "P4",
+      "type": "missing",
+      "cells": [
+        [
+          "age",
+          7
+        ]
+      ],
+      "detail": "age: 22 -> None"
+    },
+    {
+      "id": "P5",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          8
+        ]
+      ],
+      "detail": "major: 'Mathematics' -> 'Mathematics '"
+    },
+    {
+      "id": "P6",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          10
+        ],
+        [
+          "student_id",
+          15
+        ]
+      ],
+      "detail": "S6571 reused for Zane Kim"
+    },
+    {
+      "id": "P7",
+      "type": "impossible",
+      "cells": [
+        [
+          "gpa",
+          16
+        ]
+      ],
+      "detail": "gpa: 3.1 -> 7.8"
+    },
+    {
+      "id": "P8",
+      "type": "missing",
+      "cells": [
+        [
+          "major",
+          26
+        ]
+      ],
+      "detail": "major: 'Computer Science' -> None"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 7,
+    "8": 8,
+    "9": 9,
+    "10": null,
+    "11": 10,
+    "12": 11,
+    "13": 12,
+    "14": 13,
+    "15": 14,
+    "16": 15,
+    "17": 16,
+    "18": 17,
+    "19": 18,
+    "20": 19,
+    "21": 20,
+    "22": 21,
+    "23": 22,
+    "24": 23,
+    "25": 24,
+    "26": 25
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}

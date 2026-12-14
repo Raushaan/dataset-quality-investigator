@@ -1,0 +1,161 @@
+{
+  "seed": 2026001,
+  "rows": 33,
+  "types": [
+    "impossible",
+    "reused_id",
+    "impossible",
+    "reused_id",
+    "format",
+    "duplicate_row",
+    "missing",
+    "category"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          5
+        ]
+      ],
+      "detail": "major: 'Computer Science' -> 'COMPUTER SCIENCE'"
+    },
+    {
+      "id": "P2",
+      "type": "impossible",
+      "cells": [
+        [
+          "credits_completed",
+          7
+        ]
+      ],
+      "detail": "credits_completed: 41 -> 999"
+    },
+    {
+      "id": "P3",
+      "type": "missing",
+      "cells": [
+        [
+          "credits_completed",
+          9
+        ]
+      ],
+      "detail": "credits_completed: 127 -> None"
+    },
+    {
+      "id": "P4",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          11
+        ],
+        [
+          "student_id",
+          17
+        ]
+      ],
+      "detail": "S5333 reused for Diego Berg"
+    },
+    {
+      "id": "P5",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          13
+        ],
+        [
+          "student_id",
+          25
+        ]
+      ],
+      "detail": "S5814 reused for Priya Fischer"
+    },
+    {
+      "id": "P6",
+      "type": "format",
+      "cells": [
+        [
+          "age",
+          15
+        ]
+      ],
+      "detail": "age: 21 -> 'N/A?'"
+    },
+    {
+      "id": "P7",
+      "type": "duplicate_row",
+      "cells": [
+        [
+          "*",
+          23
+        ],
+        [
+          "*",
+          27
+        ]
+      ],
+      "detail": "exact copy of the row for S7642"
+    },
+    {
+      "id": "P8",
+      "type": "impossible",
+      "cells": [
+        [
+          "age",
+          32
+        ]
+      ],
+      "detail": "age: 22 -> 210"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 7,
+    "8": 8,
+    "9": 9,
+    "10": 10,
+    "11": 11,
+    "12": 12,
+    "13": 13,
+    "14": 14,
+    "15": 15,
+    "16": 16,
+    "17": null,
+    "18": 17,
+    "19": 18,
+    "20": 19,
+    "21": 20,
+    "22": 21,
+    "23": 22,
+    "24": 23,
+    "25": null,
+    "26": 24,
+    "27": 22,
+    "28": 25,
+    "29": 26,
+    "30": 27,
+    "31": 28,
+    "32": 29
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}

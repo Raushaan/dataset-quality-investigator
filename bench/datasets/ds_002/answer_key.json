@@ -1,0 +1,155 @@
+{
+  "seed": 2026002,
+  "rows": 31,
+  "types": [
+    "format",
+    "typo",
+    "reused_id",
+    "cross",
+    "category",
+    "cross",
+    "subtle",
+    "reused_id"
+  ],
+  "problems": [
+    {
+      "id": "P1",
+      "type": "category",
+      "cells": [
+        [
+          "major",
+          5
+        ]
+      ],
+      "detail": "major: 'Information Systems' -> 'Information Systems '"
+    },
+    {
+      "id": "P2",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          8
+        ],
+        [
+          "student_id",
+          17
+        ]
+      ],
+      "detail": "S4646 reused for Ben Mills"
+    },
+    {
+      "id": "P3",
+      "type": "reused_id",
+      "cells": [
+        [
+          "student_id",
+          8
+        ],
+        [
+          "student_id",
+          30
+        ]
+      ],
+      "detail": "S4646 reused for Uma Novak"
+    },
+    {
+      "id": "P4",
+      "type": "format",
+      "cells": [
+        [
+          "gpa",
+          11
+        ]
+      ],
+      "detail": "gpa: 3.0 -> '3,4'"
+    },
+    {
+      "id": "P5",
+      "type": "cross",
+      "cells": [
+        [
+          "expected_graduation",
+          12
+        ]
+      ],
+      "detail": "expected_graduation: 2030 -> 2023"
+    },
+    {
+      "id": "P6",
+      "type": "subtle",
+      "cells": [
+        [
+          "gpa",
+          15
+        ]
+      ],
+      "detail": "gpa: 3.2 -> 4.5"
+    },
+    {
+      "id": "P7",
+      "type": "typo",
+      "cells": [
+        [
+          "gpa",
+          25
+        ]
+      ],
+      "detail": "gpa: 3.2 -> 0.32"
+    },
+    {
+      "id": "P8",
+      "type": "cross",
+      "cells": [
+        [
+          "expected_graduation",
+          27
+        ]
+      ],
+      "detail": "expected_graduation: 2028 -> 2022"
+    }
+  ],
+  "row_map": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 7,
+    "8": null,
+    "9": 8,
+    "10": 9,
+    "11": 10,
+    "12": 11,
+    "13": 12,
+    "14": 13,
+    "15": 14,
+    "16": 15,
+    "17": 16,
+    "18": 17,
+    "19": 18,
+    "20": 19,
+    "21": 20,
+    "22": 21,
+    "23": 22,
+    "24": 23,
+    "25": 24,
+    "26": 25,
+    "27": 26,
+    "28": 27,
+    "29": 28,
+    "30": null
+  },
+  "injected_cells": [
+    [
+      "name",
+      0
+    ],
+    [
+      "name",
+      1
+    ]
+  ]
+}
