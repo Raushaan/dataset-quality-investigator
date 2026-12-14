@@ -122,3 +122,45 @@ def test_daily_request_cap_detected_from_the_error_text(monkeypatch):
     monkeypatch.setattr(llm.requests, "post", api)
     with pytest.raises(LLMError, match="Daily rate limit"):
         client().chat([{"role": "user", "content": "hi"}])
+
+
+def tool_use_failed(text):
+    return FakeResponse(400, {"error": {"message": "Failed to call a function.", "type":
+                                        "invalid_request_error", "code": "tool_use_failed",
+                                        "failed_generation": text}})
+
+
+def test_malformed_tool_call_is_recovered_from_the_text(monkeypatch):
+    text = ("All checks are complete. Let me compile the findings.\n\n<tool_call>\n"
+            "<function=final_answer>\n<parameter=summary>\nTwo problems.\n</parameter>\n"
+            "<parameter=findings>\n[{\"check\": \"categories\", \"column\": \"major\", "
+            "\"rows\": [6, 8]}]\n</parameter>\n<parameter=could_not_answer>\nnull\n"
+            "</parameter>\n</function>\n</tool_call>")
+    api = FakeAPI([tool_use_failed(text)])
+    monkeypatch.setattr(llm.requests, "post", api)
+    c = client()
+    msg = c.chat([{"role": "user", "content": "go"}], tools=[{"type": "function"}])
+    call = msg["tool_calls"][0]["function"]
+    assert call["name"] == "final_answer" and call["arguments"]["findings"][0]["rows"] == [6, 8]
+    assert call["arguments"]["could_not_answer"] is None
+    assert c.usage["malformed_calls"] == 1 and c.usage["recovered_calls"] == 1
+
+
+def test_json_style_and_unreadable_tool_calls(monkeypatch):
+    ok = '<tool_call>{"name": "check_rules", "arguments": {}}</tool_call>'
+    api = FakeAPI([tool_use_failed(ok), tool_use_failed("I will now call a tool but")])
+    monkeypatch.setattr(llm.requests, "post", api)
+    c = client()
+    assert c.chat([{"role": "user", "content": "go"}])["tool_calls"][0]["function"]["name"] == "check_rules"
+    msg = c.chat([{"role": "user", "content": "go"}])
+    assert "tool_calls" not in msg and c.usage["malformed_calls"] == 2 and c.usage["recovered_calls"] == 1
+
+
+def test_agent_finishes_after_a_recovered_final_answer(monkeypatch):
+    text = ("<function=final_answer><parameter=summary>done</parameter>"
+            "<parameter=findings>[]</parameter></function>")
+    script = [reply("get_dataset_overview"), reply("check_missing_values"),
+              tool_use_failed(text)]
+    monkeypatch.setattr(llm.requests, "post", FakeAPI(script))
+    result = run_agent("Any empty cells?", V2, client(), log=lambda *a: None)
+    assert result.stopped_reason == "answered" and result.answer["summary"] == "done"

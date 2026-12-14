@@ -67,6 +67,8 @@ def agent_stats(records: list[dict]) -> dict:
             "nudges": mean([r["nudges"] for r in ok]),
             "tokens": mean([r["tokens"]["prompt_tokens"] + r["tokens"]["completion_tokens"]
                             for r in ok if "tokens" in r]),
+            "malformed_calls": sum(r.get("tokens", {}).get("malformed_calls", 0) for r in records),
+            "recovered_calls": sum(r.get("tokens", {}).get("recovered_calls", 0) for r in records),
             "model": next((r.get("model") for r in ok if r.get("model")), None),
             "stopped": dict(Counter(r.get("stopped_reason", r.get("error")) for r in records))}
 
@@ -256,6 +258,9 @@ def build_report(results: Path) -> dict:
                       f"{a['unsupported_per_run']:.2f} | {a['not_checked_per_run']:.2f} | "
                       f"{a['seconds']:.0f}s | {a['llm_calls']:.1f} | {a['nudges']:.2f} | {tokens} |")
         md += ["", "Stop reasons: " + "; ".join(f"{n}: {a['stopped']}" for n, a in agents.items())]
+        md += ["", "Malformed tool calls (written as text, rejected by the API): "
+               + "; ".join(f"{n}: {a['malformed_calls']} ({a['recovered_calls']} recovered from the text)"
+                           for n, a in agents.items())]
     md += ["", "## Recall by problem type", "", "| Type | " + " | ".join(n for n, s in systems.items() if s) + " |",
            "|---|" + "---|" * sum(1 for s in systems.values() if s)]
     for t in TYPES:

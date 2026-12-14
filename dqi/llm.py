@@ -39,7 +39,42 @@ class LLMError(Exception):
 
 
 def _new_usage() -> dict:
-    return {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0}
+    return {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0,
+            "malformed_calls": 0, "recovered_calls": 0}
+
+
+def _value(text: str):
+    text = text.strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return text
+
+
+def parse_text_tool_calls(text: str) -> list[dict]:
+    """Recover tool calls a model wrote as text instead of in the API's format.
+
+    Handles Qwen's XML style
+        <function=final_answer><parameter=summary>...</parameter>...</function>
+    and the JSON style
+        <tool_call>{"name": "...", "arguments": {...}}</tool_call>
+    """
+    calls = []
+    for m in re.finditer(r"<function=([\w.\-]+)>(.*?)(?:</function>|$)", text, re.DOTALL):
+        params = {}
+        for p in re.finditer(r"<parameter=([\w.\-]+)>(.*?)(?=</parameter>|<parameter=|</function>|$)",
+                             m.group(2), re.DOTALL):
+            params[p.group(1)] = _value(p.group(2))
+        calls.append({"name": m.group(1), "arguments": params})
+    if not calls:
+        for m in re.finditer(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", text, re.DOTALL):
+            try:
+                data = json.loads(m.group(1))
+            except json.JSONDecodeError:
+                continue
+            if isinstance(data, dict) and data.get("name"):
+                calls.append({"name": data["name"], "arguments": data.get("arguments") or {}})
+    return [{"id": f"recovered_{i}", "function": c} for i, c in enumerate(calls, start=1)]
 
 
 # ====================================================================== Ollama (local)
@@ -205,11 +240,29 @@ class OpenAICompatClient:
             if response.status_code == 404:
                 raise LLMError(f"Model '{self.model}' was not found. Run `python -m dqi.llm` "
                                "to list the models you can use, then set DQI_MODEL.")
+            if response.status_code == 400 and "tool_use_failed" in response.text:
+                return self._recover(response)
             if not response.ok:
                 raise LLMError(f"API error {response.status_code}: {response.text[:300]}")
             return self._parse(response.json())
         raise LLMError("The API kept refusing the request (rate limit or server errors). "
                        "If you used today's requests, rerun tomorrow; finished work is kept.")
+
+    def _recover(self, response) -> dict:
+        """The model wrote a tool call the API could not read. Rebuild it from the text if
+        possible; otherwise hand the text back so the agent loop can nudge the model."""
+        self.usage["calls"] += 1
+        self.usage["malformed_calls"] += 1
+        try:
+            text = response.json()["error"].get("failed_generation") or ""
+        except (ValueError, KeyError, TypeError, AttributeError):
+            text = ""
+        calls = parse_text_tool_calls(text)
+        before = re.split(r"<tool_call>|<function=", text)[0].strip()
+        if calls:
+            self.usage["recovered_calls"] += 1
+            return {"role": "assistant", "content": before, "tool_calls": calls}
+        return {"role": "assistant", "content": text}
 
     def _parse(self, data: dict) -> dict:
         try:
