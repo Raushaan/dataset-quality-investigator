@@ -348,3 +348,16 @@ def test_choose_steps_without_keyboard_approves_nothing_more():
     def closed(prompt=""):
         raise EOFError
     assert choose_steps([{"op": "flag_for_review", "rows": [1]}], "ask", ask=closed) == []
+
+
+def test_wait_mode_sleeps_through_the_daily_limit(monkeypatch):
+    daily = FakeResponse(429, {"error": {"message": "Rate limit reached ... requests per day (RPD)"}},
+                         {"retry-after": "40"})
+    api = FakeAPI([daily, daily, reply(content="ok")])
+    monkeypatch.setattr(llm.requests, "post", api)
+    slept = []
+    monkeypatch.setattr(llm.time, "sleep", slept.append)
+    c = client()
+    c.wait_daily = True
+    assert c.chat([{"role": "user", "content": "q"}])["content"] == "ok"
+    assert slept == [42, 42] and c.usage["waited_seconds"] == 84

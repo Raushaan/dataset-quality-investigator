@@ -231,7 +231,7 @@ def rescore_fix() -> None:
 
 # ------------------------------------------------------------------ experiments
 def run_experiment(name: str, n: int | None, model: str | None = None,
-                   provider: str | None = None) -> None:
+                   provider: str | None = None, wait: bool = False) -> None:
     kind, cfg = EXPERIMENTS[name]
     out = RESULTS / f"{name}.jsonl"
     todo = [(i, d) for i, d in enumerate(datasets(n)) if d.name not in done_ids(out)]
@@ -240,6 +240,8 @@ def run_experiment(name: str, n: int | None, model: str | None = None,
         llm = None if kind == "baseline" else make_client(model, cfg.get("think"), provider)
     except LLMError as exc:
         sys.exit(f"Stopped: {exc}")
+    if wait and llm is not None:
+        llm.wait_daily = True        # sleep through the daily limit instead of stopping
     times = []
     for count, (i, ds) in enumerate(todo, start=1):
         started = time.perf_counter()
@@ -269,6 +271,10 @@ def run_experiment(name: str, n: int | None, model: str | None = None,
                        "think": cfg.get("think"), "defense": cfg.get("defense", True)})
         if before is not None:
             record["tokens"] = {k: llm.usage[k] - before[k] for k in before}
+            waited = record["tokens"].get("waited_seconds", 0)
+            if waited and "seconds" in record:      # time spent waiting on rate limits
+                record["waited_seconds"] = round(waited, 1)
+                record["seconds"] = round(record["seconds"] - waited, 1)
         append(out, record)
         if trace is not None:
             rejected_text = getattr(llm, "failed_generations", [])[failed_before:]
@@ -317,11 +323,15 @@ def main() -> int:
     r.add_argument("--n", type=int, default=None, help="only the first N datasets")
     r.add_argument("--model", default=None, help=f"default {DEFAULT_MODEL}")
     r.add_argument("--provider", choices=["groq", "ollama", "openai"], default=None)
+    r.add_argument("--wait", action="store_true",
+                   help="at the daily limit, wait for the quota to refill instead of stopping")
     a = sub.add_parser("all")
     a.add_argument("--n", type=int, default=None)
     a.add_argument("--model", default=None, help=f"default {DEFAULT_MODEL}")
     a.add_argument("--provider", choices=["groq", "ollama", "openai"], default=None)
     a.add_argument("--inject-n", type=int, default=10, help="datasets for the injection test")
+    a.add_argument("--wait", action="store_true",
+                   help="at the daily limit, wait for the quota to refill instead of stopping")
     sub.add_parser("report")
     sub.add_parser("rescore-fix", help="re-check saved LLM plans with the current validator "
                                        "(no model requests)")
@@ -340,7 +350,7 @@ def main() -> int:
         print("Wrote data/v2/ (students_clean.csv, students_messy.csv, students_injected.csv, "
               "rules.json, answer_key.json, KNOWN_PROBLEMS.md).")
     elif args.cmd == "run":
-        run_experiment(args.experiment, args.n, args.model, args.provider)
+        run_experiment(args.experiment, args.n, args.model, args.provider, args.wait)
     elif args.cmd == "all":
         n = args.n or len(datasets(None))
         k = min(args.inject_n, n)
@@ -350,7 +360,7 @@ def main() -> int:
               f"command the next day and it continues where it stopped.")
         for name in DEFAULT_ORDER:
             n = min(args.inject_n, args.n or args.inject_n) if name.startswith("inject") else args.n
-            run_experiment(name, n, args.model, args.provider)
+            run_experiment(name, n, args.model, args.provider, args.wait)
         print("\nAll experiments done. Next: python bench.py report")
     elif args.cmd == "report":
         from dqi.report import build_report

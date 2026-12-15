@@ -41,7 +41,7 @@ class LLMError(Exception):
 
 def _new_usage() -> dict:
     return {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0,
-            "malformed_calls": 0, "recovered_calls": 0}
+            "malformed_calls": 0, "recovered_calls": 0, "waited_seconds": 0.0}
 
 
 def _salvage_list(text: str) -> list | None:
@@ -242,6 +242,7 @@ class OpenAICompatClient:
         self.max_wait = max_wait
         self.usage = _new_usage()
         self.failed_generations: list[str] = []   # raw text of tool calls the API rejected
+        self.wait_daily = os.getenv("DQI_WAIT_DAILY", "0") == "1"   # bench.py --wait
 
     def _reasoning(self) -> dict:
         name = self.model.lower()
@@ -272,7 +273,9 @@ class OpenAICompatClient:
             payload["tools"] = tools
         headers = {"Authorization": f"Bearer {self.api_key}"}
 
-        for attempt in range(8):
+        attempt = 0
+        while attempt < 8:
+            attempt += 1
             try:
                 response = requests.post(f"{self.url}/chat/completions", json=payload,
                                          headers=headers, timeout=self.timeout)
@@ -285,15 +288,26 @@ class OpenAICompatClient:
                 wait = _wait_seconds(response)
                 daily = "per day" in response.text.lower() or "(rpd)" in response.text.lower() \
                     or "(tpd)" in response.text.lower()
+                if daily and self.wait_daily:
+                    # --wait: the daily quota refills gradually; sleep until the next request
+                    # is free and continue the same conversation (does not use up attempts)
+                    pause = max(wait or 60, 30) + 2
+                    print(f"    daily limit for {self.model}: waiting {pause / 60:.0f} min "
+                          f"({time.strftime('%H:%M')})", flush=True)
+                    time.sleep(pause)
+                    self.usage["waited_seconds"] += pause
+                    attempt -= 1
+                    continue
                 if daily or (wait is not None and wait > self.max_wait):
                     wait = wait or 0
                     raise LLMError(
                         f"Daily rate limit reached for {self.model} (resets in about "
                         f"{wait / 3600:.1f} h). Rerun the same command later; finished work is kept.")
                 time.sleep((wait or 10) + 1)          # per-minute limit: wait, then retry
+                self.usage["waited_seconds"] += (wait or 10) + 1
                 continue
             if response.status_code >= 500:
-                time.sleep(5 * (attempt + 1))
+                time.sleep(5 * attempt)
                 continue
             if response.status_code in (401, 403):
                 raise LLMError("The API key was refused. Check GROQ_API_KEY (or DQI_API_KEY).")
