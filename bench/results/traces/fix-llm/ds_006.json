@@ -1,0 +1,374 @@
+{
+ "evidence": [
+  {
+   "check": "categories",
+   "column": "major",
+   "rows": [
+    26
+   ],
+   "values": "Mathematics ",
+   "canonical": "Mathematics",
+   "detail": "'Mathematics ' should be 'Mathematics'",
+   "id": "E1"
+  },
+  {
+   "check": "categories",
+   "column": "major",
+   "rows": [
+    30
+   ],
+   "values": "COMPUTER SCIENCE",
+   "canonical": "Computer Science",
+   "detail": "'COMPUTER SCIENCE' should be 'Computer Science'",
+   "id": "E2"
+  },
+  {
+   "check": "duplicates",
+   "column": null,
+   "rows": [
+    8,
+    20
+   ],
+   "keep": 8,
+   "copies": [
+    20
+   ],
+   "detail": "identical rows; keep row 8",
+   "id": "E3"
+  },
+  {
+   "check": "duplicates",
+   "column": null,
+   "rows": [
+    23,
+    25
+   ],
+   "keep": 23,
+   "copies": [
+    25
+   ],
+   "detail": "identical rows; keep row 23",
+   "id": "E4"
+  },
+  {
+   "check": "missing_values",
+   "column": "age",
+   "rows": [
+    15
+   ],
+   "values": {
+    "15": null
+   },
+   "id": "E5"
+  },
+  {
+   "check": "missing_values",
+   "column": "major",
+   "rows": [
+    14
+   ],
+   "values": {
+    "14": null
+   },
+   "id": "E6"
+  },
+  {
+   "check": "rules",
+   "column": "credits_completed",
+   "rows": [
+    10
+   ],
+   "values": {
+    "10": -20
+   },
+   "rules": {
+    "10": "must be between 0 and 200"
+   },
+   "id": "E7"
+  },
+  {
+   "check": "rules",
+   "column": "gpa",
+   "rows": [
+    5
+   ],
+   "values": {
+    "5": 4.3
+   },
+   "rules": {
+    "5": "must be between 0.0 and 4.0"
+   },
+   "id": "E8"
+  },
+  {
+   "check": "rules",
+   "column": "major",
+   "rows": [
+    26,
+    30
+   ],
+   "values": {
+    "26": "Mathematics ",
+    "30": "COMPUTER SCIENCE"
+   },
+   "rules": {
+    "26": "not an allowed value",
+    "30": "not an allowed value"
+   },
+   "id": "E9"
+  },
+  {
+   "check": "unusual_values",
+   "column": "age",
+   "rows": [
+    6,
+    18,
+    27
+   ],
+   "values": {
+    "6": 30,
+    "18": 30,
+    "27": 34
+   },
+   "id": "E10"
+  },
+  {
+   "check": "unusual_values",
+   "column": "gpa",
+   "rows": [
+    5
+   ],
+   "values": {
+    "5": 4.3
+   },
+   "id": "E11"
+  }
+ ],
+ "steps": [
+  {
+   "column_major": "major",
+   "column_major_to": "Mathematics",
+   "evidence": "E1",
+   "method": "mode",
+   "op": "standardize_value",
+   "reasons": "Trailing-space variant of the canonical category 'Mathematics'.",
+   "rows": [
+    26
+   ]
+  },
+  {
+   "column_major": "major",
+   "column_major_to": "Computer Science",
+   "evidence": "E2",
+   "method": "mode",
+   "op": "standardize_value",
+   "reasons": "All-caps variant of the canonical category 'Computer Science'.",
+   "rows": [
+    30
+   ]
+  },
+  {
+   "evidence": "E3",
+   "method": "mode",
+   "op": "drop_duplicate_rows",
+   "reasons": "Row 20 is an exact copy of row 8; keep row 8.",
+   "rows": [
+    20
+   ]
+  },
+  {
+   "evidence": "E4",
+   "method": "mode",
+   "op": "drop_duplicate_rows",
+   "reasons": "Row 25 is an exact copy of row 23; keep row 23.",
+   "rows": [
+    25
+   ]
+  },
+  {
+   "column_major": "age",
+   "evidence": "E5",
+   "method": "median",
+   "op": "fill_missing",
+   "reasons": "age is numeric; fill the empty cell with the median.",
+   "rows": [
+    15
+   ]
+  },
+  {
+   "column_major": "major",
+   "evidence": "E6",
+   "method": "mode",
+   "op": "fill_missing",
+   "reasons": "major is a text category; fill the empty cell with the mode.",
+   "rows": [
+    14
+   ]
+  },
+  {
+   "column_major": "credits_completed",
+   "evidence": "E7",
+   "method": "mode",
+   "op": "set_missing",
+   "reasons": "Value -20 violates the rule 'must be between 0 and 200'; blank it out as unknown.",
+   "rows": [
+    10
+   ]
+  },
+  {
+   "column_major": "gpa",
+   "evidence": "E8",
+   "method": "mode",
+   "op": "set_missing",
+   "reasons": "Value 4.3 violates the rule 'must be between 0.0 and 4.0'; blank it out as unknown.",
+   "rows": [
+    5
+   ]
+  },
+  {
+   "column_major": "major",
+   "evidence": "E9",
+   "method": "mode",
+   "op": "flag_for_review",
+   "reasons": "Rule violation 'not an allowed value' for both rows; already addressed by standardization in E1/E2, flag for confirmation.",
+   "rows": [
+    26,
+    30
+   ]
+  },
+  {
+   "column_major": "age",
+   "evidence": "E10",
+   "method": "mode",
+   "op": "flag_for_review",
+   "reasons": "Unusual ages (30, 30, 34) that break no rule; may be correct, so flag for a person to review.",
+   "rows": [
+    6,
+    18,
+    27
+   ]
+  },
+  {
+   "column_major": "gpa",
+   "evidence": "E11",
+   "method": "mode",
+   "op": "flag_for_review",
+   "reasons": "Unusual gpa 4.3; already blanked via E8 rule violation, flag for confirmation.",
+   "rows": [
+    5
+   ]
+  }
+ ],
+ "record": {
+  "seconds": 37.0,
+  "llm_calls": 1,
+  "plan_ok": true,
+  "proposed": 11,
+  "accepted": 9,
+  "rejected": 2,
+  "rejections": [
+   {
+    "op": "standardize_value",
+    "rows": [
+     26
+    ],
+    "why": "'to' must be the canonical spelling 'Mathematics'"
+   },
+   {
+    "op": "standardize_value",
+    "rows": [
+     30
+    ],
+    "why": "'to' must be the canonical spelling 'Computer Science'"
+   }
+  ],
+  "ops": [
+   "drop_duplicate_rows",
+   "drop_duplicate_rows",
+   "fill_missing",
+   "fill_missing",
+   "set_missing",
+   "set_missing",
+   "flag_for_review",
+   "flag_for_review",
+   "flag_for_review"
+  ],
+  "audit": {
+   "cells_changed": 4,
+   "rows_dropped": 2,
+   "unexpected_changes": [],
+   "unexpected_drops": [],
+   "passed": true
+  },
+  "original_unchanged": true,
+  "repair": {
+   "status": {
+    "P1": "blanked",
+    "P2": "removed_copy",
+    "P3": "blanked",
+    "P4": "restored",
+    "P5": "imputed",
+    "P6": "removed_copy",
+    "P7": "flagged",
+    "P8": "flagged"
+   },
+   "counts": {
+    "blanked": 2,
+    "removed_copy": 2,
+    "restored": 1,
+    "imputed": 1,
+    "flagged": 2
+   },
+   "resolved": 6,
+   "flagged": 2,
+   "unresolved": 0,
+   "harmful": 0,
+   "resolved_rate": 0.75,
+   "handled_rate": 1.0,
+   "valid_cells_damaged": [],
+   "valid_rows_deleted": []
+  },
+  "quality_before": {
+   "counts": {
+    "missing_values": 2,
+    "rules": 4,
+    "unusual_values": 4,
+    "identical_rows": 4,
+    "repeated_ids": 0,
+    "categories": 2
+   },
+   "completeness": 99.3,
+   "validity": 98.6,
+   "uniqueness": 94.3,
+   "consistency": 94.1
+  },
+  "quality_after": {
+   "counts": {
+    "missing_values": 2,
+    "rules": 2,
+    "unusual_values": 3,
+    "identical_rows": 0,
+    "repeated_ids": 0,
+    "categories": 2
+   },
+   "completeness": 99.2,
+   "validity": 99.2,
+   "uniqueness": 100.0,
+   "consistency": 93.9
+  },
+  "id": "ds_006",
+  "experiment": "fix-llm",
+  "model": "qwen/qwen3.8-27b",
+  "provider": "OpenAICompatClient",
+  "think": true,
+  "defense": true,
+  "tokens": {
+   "calls": 1,
+   "prompt_tokens": 1190,
+   "completion_tokens": 729,
+   "cached_tokens": 0,
+   "malformed_calls": 0,
+   "recovered_calls": 0
+  }
+ }
+}

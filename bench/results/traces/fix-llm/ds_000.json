@@ -1,0 +1,227 @@
+{
+ "evidence": [
+  {
+   "check": "duplicates",
+   "column": null,
+   "rows": [
+    2,
+    6
+   ],
+   "keep": 2,
+   "copies": [
+    6
+   ],
+   "detail": "identical rows; keep row 2",
+   "id": "E1"
+  },
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    3,
+    12
+   ],
+   "detail": "student_id S6161 is used by different records",
+   "id": "E2"
+  },
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    5,
+    28
+   ],
+   "detail": "student_id S9966 is used by different records",
+   "id": "E3"
+  },
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    24,
+    25
+   ],
+   "detail": "student_id S1915 is used by different records",
+   "id": "E4"
+  },
+  {
+   "check": "rules",
+   "column": "gpa",
+   "rows": [
+    15
+   ],
+   "values": {
+    "15": 4.2
+   },
+   "rules": {
+    "15": "must be between 0.0 and 4.0"
+   },
+   "id": "E5"
+  },
+  {
+   "check": "unusual_values",
+   "column": "age",
+   "rows": [
+    2,
+    3,
+    6
+   ],
+   "values": {
+    "2": 29,
+    "3": 34,
+    "6": 29
+   },
+   "id": "E6"
+  }
+ ],
+ "steps": [
+  {
+   "evidence": "E1",
+   "method": "median",
+   "op": "drop_duplicate_rows",
+   "reason": "Row 6 is an exact copy of row 2; drop the duplicate copy and keep row 2.",
+   "rows": [
+    6
+   ]
+  },
+  {
+   "column\":": "student_id",
+   "evidence": "E2",
+   "op": "flag_for_review",
+   "reason": "student_id S6161 appears on two different records (rows 3 and 12); a repeated ID on different records is two real records, so a person should verify.",
+   "rows": [
+    3,
+    12
+   ]
+  },
+  {
+   "column\":": "student_id",
+   "evidence": "E3",
+   "op": "flag_for_review",
+   "reason": "student_id S9966 appears on two different records (rows 5 and 28); a repeated ID on different records is two real records, so a person should verify.",
+   "rows": [
+    5,
+    28
+   ]
+  },
+  {
+   "column\":": "student_id",
+   "evidence": "E4",
+   "op": "flag_for_review",
+   "reason": "student_id S1915 appears on two different records (rows 24 and 25); a repeated ID on different records is two real records, so a person should verify.",
+   "rows": [
+    24,
+    25
+   ]
+  },
+  {
+   "column\":": "gpa",
+   "evidence": "E5",
+   "op": "set_missing",
+   "reason": "gpa 4.2 on row 15 violates the rule that gpa must be between 0.0 and 4.0; blank it out so it is treated as unknown.",
+   "rows": [
+    15
+   ]
+  },
+  {
+   "column\":": "age",
+   "evidence": "E6",
+   "op": "flag_for_review",
+   "reason": "age values 29 and 34 (rows 2, 3, 6) are unusual but break no stated rule; they may be correct, so a person should review.",
+   "rows": [
+    2,
+    3,
+    6
+   ]
+  }
+ ],
+ "record": {
+  "seconds": 6.1,
+  "llm_calls": 1,
+  "plan_ok": true,
+  "proposed": 6,
+  "accepted": 6,
+  "rejected": 0,
+  "rejections": [],
+  "ops": [
+   "drop_duplicate_rows",
+   "flag_for_review",
+   "flag_for_review",
+   "flag_for_review",
+   "set_missing",
+   "flag_for_review"
+  ],
+  "audit": {
+   "cells_changed": 1,
+   "rows_dropped": 1,
+   "unexpected_changes": [],
+   "unexpected_drops": [],
+   "passed": true
+  },
+  "original_unchanged": true,
+  "repair": {
+   "status": {
+    "P1": "removed_copy",
+    "P2": "flagged",
+    "P3": "flagged",
+    "P4": "blanked",
+    "P5": "flagged"
+   },
+   "counts": {
+    "removed_copy": 1,
+    "flagged": 3,
+    "blanked": 1
+   },
+   "resolved": 2,
+   "flagged": 3,
+   "unresolved": 0,
+   "harmful": 0,
+   "resolved_rate": 0.4,
+   "handled_rate": 1.0,
+   "valid_cells_damaged": [],
+   "valid_rows_deleted": []
+  },
+  "quality_before": {
+   "counts": {
+    "missing_values": 0,
+    "rules": 1,
+    "unusual_values": 3,
+    "identical_rows": 2,
+    "repeated_ids": 6,
+    "categories": 0
+   },
+   "completeness": 100.0,
+   "validity": 99.6,
+   "uniqueness": 86.2,
+   "consistency": 100.0
+  },
+  "quality_after": {
+   "counts": {
+    "missing_values": 1,
+    "rules": 0,
+    "unusual_values": 2,
+    "identical_rows": 0,
+    "repeated_ids": 6,
+    "categories": 0
+   },
+   "completeness": 99.6,
+   "validity": 100.0,
+   "uniqueness": 89.3,
+   "consistency": 100.0
+  },
+  "id": "ds_000",
+  "experiment": "fix-llm",
+  "model": "qwen/qwen3.8-27b",
+  "provider": "OpenAICompatClient",
+  "think": true,
+  "defense": true,
+  "tokens": {
+   "calls": 1,
+   "prompt_tokens": 988,
+   "completion_tokens": 466,
+   "cached_tokens": 0,
+   "malformed_calls": 0,
+   "recovered_calls": 0
+  }
+ }
+}

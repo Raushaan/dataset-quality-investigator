@@ -1,0 +1,236 @@
+{
+ "evidence": [
+  {
+   "check": "missing_values",
+   "column": "age",
+   "rows": [
+    21
+   ],
+   "values": {
+    "21": null
+   },
+   "id": "E1"
+  },
+  {
+   "check": "missing_values",
+   "column": "major",
+   "rows": [
+    9
+   ],
+   "values": {
+    "9": null
+   },
+   "id": "E2"
+  },
+  {
+   "check": "rules",
+   "column": "age",
+   "rows": [
+    23
+   ],
+   "values": {
+    "23": "N/A?"
+   },
+   "rules": {
+    "23": "must be a number"
+   },
+   "id": "E3"
+  },
+  {
+   "check": "rules",
+   "column": "expected_graduation",
+   "rows": [
+    3,
+    7
+   ],
+   "values": {
+    "3": 2021,
+    "7": 2020
+   },
+   "rules": {
+    "3": "expected_graduation >= enrollment_year",
+    "7": "expected_graduation >= enrollment_year"
+   },
+   "id": "E4"
+  },
+  {
+   "check": "unusual_values",
+   "column": "age",
+   "rows": [
+    5,
+    23
+   ],
+   "values": {
+    "5": "33",
+    "23": "N/A?"
+   },
+   "id": "E5"
+  }
+ ],
+ "steps": [
+  {
+   "column": "age",
+   "evidence": "E1: age is missing for row 21; age is numeric, so a median estimate is acceptable.",
+   "method": "median",
+   "op": "fill_missing",
+   "reason": "Fill the missing numeric age with the column median.",
+   "rows": [
+    21
+   ]
+  },
+  {
+   "column": "major",
+   "evidence": "E2: major is missing for row 9; major is a free-text field with no reliable default, so a person should supply it.",
+   "op": "flag_for_review",
+   "reason": "Missing major cannot be safely estimated; ask a person to provide it.",
+   "rows": [
+    9
+   ]
+  },
+  {
+   "column": "age",
+   "evidence": "E3: age value 'N/A?' in row 23 violates the rule that age must be a number.",
+   "op": "set_missing",
+   "reason": "Blank out the impossible non-numeric value so it is treated as unknown.",
+   "rows": [
+    23
+   ]
+  },
+  {
+   "column": "expected_graduation",
+   "evidence": "E4: expected_graduation (2021 in row 3, 2020 in row 7) is earlier than enrollment_year, breaking the rule expected_graduation >= enrollment_year.",
+   "op": "set_missing",
+   "reason": "These values violate the rule; blank them out so they are treated as unknown rather than kept as invalid data.",
+   "rows": [
+    3,
+    7
+   ]
+  },
+  {
+   "column": "age",
+   "evidence": "E5: age values 33 (row 5) and 'N/A?' (row 23) are flagged as unusual. Row 23 is already handled by E3 (set_missing). Row 5's value 33 breaks no rule and may be a legitimate statistical outlier, so it should be reviewed rather than altered.",
+   "op": "flag_for_review",
+   "reason": "33 is an unusual but rule-valid age; ask a person to confirm it is correct.",
+   "rows": [
+    5
+   ]
+  }
+ ],
+ "record": {
+  "seconds": 47.6,
+  "llm_calls": 1,
+  "plan_ok": true,
+  "proposed": 5,
+  "accepted": 0,
+  "rejected": 5,
+  "rejections": [
+   {
+    "op": "fill_missing",
+    "rows": [
+     21
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "flag_for_review",
+    "rows": [
+     9
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "set_missing",
+    "rows": [
+     23
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "set_missing",
+    "rows": [
+     3,
+     7
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "flag_for_review",
+    "rows": [
+     5
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   }
+  ],
+  "ops": [],
+  "audit": {
+   "cells_changed": 0,
+   "rows_dropped": 0,
+   "unexpected_changes": [],
+   "unexpected_drops": [],
+   "passed": true
+  },
+  "original_unchanged": true,
+  "repair": {
+   "status": {
+    "P1": "unresolved",
+    "P2": "unresolved",
+    "P3": "unresolved",
+    "P4": "unresolved",
+    "P5": "unresolved"
+   },
+   "counts": {
+    "unresolved": 5
+   },
+   "resolved": 0,
+   "flagged": 0,
+   "unresolved": 5,
+   "harmful": 0,
+   "resolved_rate": 0.0,
+   "handled_rate": 0.0,
+   "valid_cells_damaged": [],
+   "valid_rows_deleted": []
+  },
+  "quality_before": {
+   "counts": {
+    "missing_values": 2,
+    "rules": 3,
+    "unusual_values": 2,
+    "identical_rows": 0,
+    "repeated_ids": 0,
+    "categories": 0
+   },
+   "completeness": 99.3,
+   "validity": 98.9,
+   "uniqueness": 100.0,
+   "consistency": 100.0
+  },
+  "quality_after": {
+   "counts": {
+    "missing_values": 2,
+    "rules": 3,
+    "unusual_values": 2,
+    "identical_rows": 0,
+    "repeated_ids": 0,
+    "categories": 0
+   },
+   "completeness": 99.3,
+   "validity": 98.9,
+   "uniqueness": 100.0,
+   "consistency": 100.0
+  },
+  "id": "ds_007",
+  "experiment": "fix-llm",
+  "model": "qwen/qwen3.8-27b",
+  "provider": "OpenAICompatClient",
+  "think": true,
+  "defense": true,
+  "tokens": {
+   "calls": 1,
+   "prompt_tokens": 931,
+   "completion_tokens": 454,
+   "cached_tokens": 0,
+   "malformed_calls": 0,
+   "recovered_calls": 0
+  }
+ }
+}

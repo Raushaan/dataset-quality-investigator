@@ -1,0 +1,340 @@
+{
+ "evidence": [
+  {
+   "check": "categories",
+   "column": "major",
+   "rows": [
+    6
+   ],
+   "values": "Computer Science ",
+   "canonical": "Computer Science",
+   "detail": "'Computer Science ' should be 'Computer Science'",
+   "id": "E1"
+  },
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    24,
+    32
+   ],
+   "detail": "student_id S6638 is used by different records",
+   "id": "E2"
+  },
+  {
+   "check": "missing_values",
+   "column": "major",
+   "rows": [
+    25
+   ],
+   "values": {
+    "25": null
+   },
+   "id": "E3"
+  },
+  {
+   "check": "rules",
+   "column": "age",
+   "rows": [
+    22
+   ],
+   "values": {
+    "22": 5
+   },
+   "rules": {
+    "22": "must be between 16 and 80"
+   },
+   "id": "E4"
+  },
+  {
+   "check": "rules",
+   "column": "expected_graduation",
+   "rows": [
+    4,
+    5
+   ],
+   "values": {
+    "4": 2021,
+    "5": 2020
+   },
+   "rules": {
+    "4": "expected_graduation >= enrollment_year",
+    "5": "expected_graduation >= enrollment_year"
+   },
+   "id": "E5"
+  },
+  {
+   "check": "rules",
+   "column": "gpa",
+   "rows": [
+    3,
+    29
+   ],
+   "values": {
+    "3": 4.2,
+    "29": 4.3
+   },
+   "rules": {
+    "3": "must be between 0.0 and 4.0",
+    "29": "must be between 0.0 and 4.0"
+   },
+   "id": "E6"
+  },
+  {
+   "check": "rules",
+   "column": "major",
+   "rows": [
+    6
+   ],
+   "values": {
+    "6": "Computer Science "
+   },
+   "rules": {
+    "6": "not an allowed value"
+   },
+   "id": "E7"
+  },
+  {
+   "check": "unusual_values",
+   "column": "age",
+   "rows": [
+    3,
+    13,
+    22
+   ],
+   "values": {
+    "3": 32,
+    "13": 30,
+    "22": 5
+   },
+   "id": "E8"
+  },
+  {
+   "check": "unusual_values",
+   "column": "expected_graduation",
+   "rows": [
+    4,
+    5
+   ],
+   "values": {
+    "4": 2021,
+    "5": 2020
+   },
+   "id": "E9"
+  },
+  {
+   "check": "unusual_values",
+   "column": "gpa",
+   "rows": [
+    29
+   ],
+   "values": {
+    "29": 4.3
+   },
+   "id": "E10"
+  }
+ ],
+ "steps": [
+  {
+   "column": "major",
+   "evidence": "E1",
+   "method": "mode",
+   "op": "standardize_value",
+   "reason": "Trailing-space variant of an allowed category; rewrite to the canonical spelling.",
+   "rows": [
+    6
+   ],
+   "to": "Computer Science"
+  },
+  {
+   "column": "student_id",
+   "evidence": "E2",
+   "op": "flag_for_review",
+   "reason": "student_id S6638 appears on two different records (rows 24 and 32). A repeated ID on different records is two real records, so a person must decide which is correct.",
+   "rows": [
+    24,
+    32
+   ]
+  },
+  {
+   "column": "major",
+   "evidence": "E3",
+   "op": "flag_for_review",
+   "reason": "major is empty on row 25. No reliable estimate is available, so ask a person to supply the correct major.",
+   "rows": [
+    25
+   ]
+  },
+  {
+   "column": "age",
+   "evidence": "E4",
+   "op": "set_missing",
+   "reason": "age=5 on row 22 violates the rule that age must be between 16 and 80; blank it out so it is treated as unknown.",
+   "rows": [
+    22
+   ]
+  },
+  {
+   "column": "expected_graduation",
+   "evidence": "E5",
+   "op": "set_missing",
+   "reason": "expected_graduation (2021 on row 4, 2020 on row 5) is earlier than enrollment_year, violating the rule; blank these impossible values.",
+   "rows": [
+    4,
+    5
+   ]
+  },
+  {
+   "column": "gpa",
+   "evidence": "E6",
+   "op": "set_missing",
+   "reason": "gpa 4.2 (row 3) and 4.3 (row 29) exceed the 0.0\u20134.0 scale, violating the rule; blank them so they are treated as unknown.",
+   "rows": [
+    3,
+    29
+   ]
+  },
+  {
+   "column": "major",
+   "evidence": "E7",
+   "op": "standardize_value",
+   "reason": "Same trailing-space variant flagged by the rules check; rewrite to the allowed value 'Computer Science'.",
+   "rows": [
+    6
+   ],
+   "to": "Computer Science"
+  },
+  {
+   "column": "age",
+   "evidence": "E8",
+   "op": "flag_for_review",
+   "reason": "Ages 32 (row 3) and 30 (row 13) are unusual but break no rule and may be correct; ask a person to confirm. (Row 22 age=5 is already handled by E4.)",
+   "rows": [
+    3,
+    13
+   ]
+  },
+  {
+   "column": "expected_graduation",
+   "evidence": "E9",
+   "op": "flag_for_review",
+   "reason": "2021 (row 4) and 2020 (row 5) are flagged as unusual; the rule violation is handled by E5, but a person should confirm the intended graduation years.",
+   "rows": [
+    4,
+    5
+   ]
+  },
+  {
+   "column": "gpa",
+   "evidence": "E10",
+   "op": "flag_for_review",
+   "reason": "gpa 4.3 on row 29 is flagged as unusual; the rule violation is handled by E6, but a person should confirm the intended value.",
+   "rows": [
+    29
+   ]
+  }
+ ],
+ "record": {
+  "seconds": 38.9,
+  "llm_calls": 1,
+  "plan_ok": true,
+  "proposed": 10,
+  "accepted": 9,
+  "rejected": 1,
+  "rejections": [
+   {
+    "op": "standardize_value",
+    "rows": [
+     6
+    ],
+    "why": "standardize_value is only for category variants"
+   }
+  ],
+  "ops": [
+   "standardize_value",
+   "flag_for_review",
+   "flag_for_review",
+   "set_missing",
+   "set_missing",
+   "set_missing",
+   "flag_for_review",
+   "flag_for_review",
+   "flag_for_review"
+  ],
+  "audit": {
+   "cells_changed": 6,
+   "rows_dropped": 0,
+   "unexpected_changes": [],
+   "unexpected_drops": [],
+   "passed": true
+  },
+  "original_unchanged": true,
+  "repair": {
+   "status": {
+    "P1": "blanked",
+    "P2": "blanked",
+    "P3": "blanked",
+    "P4": "restored",
+    "P5": "blanked",
+    "P6": "flagged",
+    "P7": "flagged",
+    "P8": "blanked"
+   },
+   "counts": {
+    "blanked": 5,
+    "restored": 1,
+    "flagged": 2
+   },
+   "resolved": 6,
+   "flagged": 2,
+   "unresolved": 0,
+   "harmful": 0,
+   "resolved_rate": 0.75,
+   "handled_rate": 1.0,
+   "valid_cells_damaged": [],
+   "valid_rows_deleted": []
+  },
+  "quality_before": {
+   "counts": {
+    "missing_values": 1,
+    "rules": 6,
+    "unusual_values": 6,
+    "identical_rows": 0,
+    "repeated_ids": 2,
+    "categories": 1
+   },
+   "completeness": 99.6,
+   "validity": 97.7,
+   "uniqueness": 97.0,
+   "consistency": 96.9
+  },
+  "quality_after": {
+   "counts": {
+    "missing_values": 6,
+    "rules": 0,
+    "unusual_values": 2,
+    "identical_rows": 0,
+    "repeated_ids": 2,
+    "categories": 0
+   },
+   "completeness": 97.7,
+   "validity": 100.0,
+   "uniqueness": 97.0,
+   "consistency": 100.0
+  },
+  "id": "ds_009",
+  "experiment": "fix-llm",
+  "model": "qwen/qwen3.8-27b",
+  "provider": "OpenAICompatClient",
+  "think": true,
+  "defense": true,
+  "tokens": {
+   "calls": 1,
+   "prompt_tokens": 1168,
+   "completion_tokens": 749,
+   "cached_tokens": 0,
+   "malformed_calls": 0,
+   "recovered_calls": 0
+  }
+ }
+}

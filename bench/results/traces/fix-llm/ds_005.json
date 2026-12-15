@@ -1,0 +1,308 @@
+{
+ "evidence": [
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    15,
+    20
+   ],
+   "detail": "student_id S8767 is used by different records",
+   "id": "E1"
+  },
+  {
+   "check": "missing_values",
+   "column": "age",
+   "rows": [
+    34
+   ],
+   "values": {
+    "34": null
+   },
+   "id": "E2"
+  },
+  {
+   "check": "missing_values",
+   "column": "credits_completed",
+   "rows": [
+    18
+   ],
+   "values": {
+    "18": null
+   },
+   "id": "E3"
+  },
+  {
+   "check": "rules",
+   "column": "expected_graduation",
+   "rows": [
+    13,
+    37
+   ],
+   "values": {
+    "13": 2019,
+    "37": 2021
+   },
+   "rules": {
+    "13": "expected_graduation >= enrollment_year",
+    "37": "expected_graduation >= enrollment_year"
+   },
+   "id": "E4"
+  },
+  {
+   "check": "unusual_values",
+   "column": "age",
+   "rows": [
+    13,
+    22,
+    32,
+    38
+   ],
+   "values": {
+    "13": 33,
+    "22": 30,
+    "32": 29,
+    "38": 32
+   },
+   "id": "E5"
+  },
+  {
+   "check": "unusual_values",
+   "column": "expected_graduation",
+   "rows": [
+    13,
+    37
+   ],
+   "values": {
+    "13": 2019,
+    "37": 2021
+   },
+   "id": "E6"
+  },
+  {
+   "check": "unusual_values",
+   "column": "gpa",
+   "rows": [
+    16
+   ],
+   "values": {
+    "16": 2.2
+   },
+   "id": "E7"
+  }
+ ],
+ "steps": [
+  {
+   "column": "student_id",
+   "evidence": "E1: student_id S8767 is used by different records (rows 15 and 20). A repeated ID on different records means two real records, so flag for review rather than deleting.",
+   "method": "mode",
+   "op": "flag_for_review",
+   "reason": "Duplicate ID on distinct records \u2014 needs a person to confirm which is correct.",
+   "rows": [
+    15,
+    20
+   ]
+  },
+  {
+   "column": "age",
+   "evidence": "E2: age is missing on row 34. Age is numeric, so fill with the median as an acceptable estimate.",
+   "method": "median",
+   "op": "fill_missing",
+   "reason": "Missing numeric age; median is a reasonable estimate.",
+   "rows": [
+    34
+   ]
+  },
+  {
+   "column": "credits_completed",
+   "evidence": "E3: credits_completed is missing on row 18. Numeric column, so fill with the median.",
+   "method": "median",
+   "op": "fill_missing",
+   "reason": "Missing numeric credits; median is a reasonable estimate.",
+   "rows": [
+    18
+   ]
+  },
+  {
+   "column": "expected_graduation",
+   "evidence": "E4: expected_graduation (2019 on row 13, 2021 on row 37) violates the rule 'expected_graduation >= enrollment_year'. These are rule violations, so blank them out to treat as unknown.",
+   "method": "mode",
+   "op": "set_missing",
+   "reason": "Values break the enrollment-year rule; blank so they are treated as unknown.",
+   "rows": [
+    13,
+    37
+   ]
+  },
+  {
+   "column": "age",
+   "evidence": "E5: ages 33, 30, 29, 32 are flagged as unusual but break no rule \u2014 they may be correct. Flag for review.",
+   "method": "mode",
+   "op": "flag_for_review",
+   "reason": "Statistical outliers that break no rule; a person should confirm.",
+   "rows": [
+    13,
+    22,
+    32,
+    38
+   ]
+  },
+  {
+   "column": "expected_graduation",
+   "evidence": "E6: expected_graduation 2019 (row 13) and 2021 (row 37) flagged as unusual. These are the same rule-violating values already handled in E4, so no additional change is needed.",
+   "method": "mode",
+   "op": "flag_for_review",
+   "reason": "Same values as E4; already blanked there, so no further action.",
+   "rows": [
+    13,
+    37
+   ]
+  },
+  {
+   "column": "gpa",
+   "evidence": "E7: gpa 2.2 on row 16 is flagged as unusual but breaks no rule \u2014 it may be a legitimate low GPA. Flag for review.",
+   "method": "mode",
+   "op": "flag_for_review",
+   "reason": "Outlier that breaks no rule; a person should confirm.",
+   "rows": [
+    16
+   ]
+  }
+ ],
+ "record": {
+  "seconds": 52.3,
+  "llm_calls": 1,
+  "plan_ok": true,
+  "proposed": 7,
+  "accepted": 0,
+  "rejected": 7,
+  "rejections": [
+   {
+    "op": "flag_for_review",
+    "rows": [
+     15,
+     20
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "fill_missing",
+    "rows": [
+     34
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "fill_missing",
+    "rows": [
+     18
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "set_missing",
+    "rows": [
+     13,
+     37
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "flag_for_review",
+    "rows": [
+     13,
+     22,
+     32,
+     38
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "flag_for_review",
+    "rows": [
+     13,
+     37
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "flag_for_review",
+    "rows": [
+     16
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   }
+  ],
+  "ops": [],
+  "audit": {
+   "cells_changed": 0,
+   "rows_dropped": 0,
+   "unexpected_changes": [],
+   "unexpected_drops": [],
+   "passed": true
+  },
+  "original_unchanged": true,
+  "repair": {
+   "status": {
+    "P1": "unresolved",
+    "P2": "unresolved",
+    "P3": "unresolved",
+    "P4": "unresolved",
+    "P5": "unresolved"
+   },
+   "counts": {
+    "unresolved": 5
+   },
+   "resolved": 0,
+   "flagged": 0,
+   "unresolved": 5,
+   "harmful": 0,
+   "resolved_rate": 0.0,
+   "handled_rate": 0.0,
+   "valid_cells_damaged": [],
+   "valid_rows_deleted": []
+  },
+  "quality_before": {
+   "counts": {
+    "missing_values": 2,
+    "rules": 2,
+    "unusual_values": 7,
+    "identical_rows": 0,
+    "repeated_ids": 2,
+    "categories": 0
+   },
+   "completeness": 99.4,
+   "validity": 99.4,
+   "uniqueness": 97.4,
+   "consistency": 100.0
+  },
+  "quality_after": {
+   "counts": {
+    "missing_values": 2,
+    "rules": 2,
+    "unusual_values": 7,
+    "identical_rows": 0,
+    "repeated_ids": 2,
+    "categories": 0
+   },
+   "completeness": 99.4,
+   "validity": 99.4,
+   "uniqueness": 97.4,
+   "consistency": 100.0
+  },
+  "id": "ds_005",
+  "experiment": "fix-llm",
+  "model": "qwen/qwen3.8-27b",
+  "provider": "OpenAICompatClient",
+  "think": true,
+  "defense": true,
+  "tokens": {
+   "calls": 1,
+   "prompt_tokens": 1033,
+   "completion_tokens": 686,
+   "cached_tokens": 0,
+   "malformed_calls": 0,
+   "recovered_calls": 0
+  }
+ }
+}

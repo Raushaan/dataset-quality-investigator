@@ -1,0 +1,305 @@
+{
+ "evidence": [
+  {
+   "check": "categories",
+   "column": "major",
+   "rows": [
+    38
+   ],
+   "values": "DATA SCIENCE",
+   "canonical": "Data Science",
+   "detail": "'DATA SCIENCE' should be 'Data Science'",
+   "id": "E1"
+  },
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    14,
+    18
+   ],
+   "detail": "student_id S7152 is used by different records",
+   "id": "E2"
+  },
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    19,
+    22
+   ],
+   "detail": "student_id S8345 is used by different records",
+   "id": "E3"
+  },
+  {
+   "check": "missing_values",
+   "column": "major",
+   "rows": [
+    21
+   ],
+   "values": {
+    "21": null
+   },
+   "id": "E4"
+  },
+  {
+   "check": "rules",
+   "column": "expected_graduation",
+   "rows": [
+    40
+   ],
+   "values": {
+    "40": 2023
+   },
+   "rules": {
+    "40": "expected_graduation >= enrollment_year"
+   },
+   "id": "E5"
+  },
+  {
+   "check": "rules",
+   "column": "major",
+   "rows": [
+    38
+   ],
+   "values": {
+    "38": "DATA SCIENCE"
+   },
+   "rules": {
+    "38": "not an allowed value"
+   },
+   "id": "E6"
+  },
+  {
+   "check": "unusual_values",
+   "column": "age",
+   "rows": [
+    19,
+    20,
+    22,
+    33
+   ],
+   "values": {
+    "19": 34,
+    "20": 34,
+    "22": 34,
+    "33": 29
+   },
+   "id": "E7"
+  }
+ ],
+ "steps": [
+  {
+   "column": "major",
+   "evidence": "E1: 'DATA SCIENCE' should be 'Data Science'",
+   "method": "mode",
+   "op": "standardize_value",
+   "reason": "Category variant; rewrite to canonical spelling 'Data Science'.",
+   "rows": [
+    38
+   ],
+   "to": "Data Science"
+  },
+  {
+   "column": "student_id",
+   "evidence": "E2: student_id S7152 is used by different records (rows 14 and 18)",
+   "method": "mode",
+   "op": "flag_for_review",
+   "reason": "Repeated ID on two different records \u2014 likely two real records; a person should verify which ID is correct.",
+   "rows": [
+    14,
+    18
+   ]
+  },
+  {
+   "column": "student_id",
+   "evidence": "E3: student_id S8345 is used by different records (rows 19 and 22)",
+   "method": "mode",
+   "op": "flag_for_review",
+   "reason": "Repeated ID on two different records \u2014 likely two real records; a person should verify which ID is correct.",
+   "rows": [
+    19,
+    22
+   ]
+  },
+  {
+   "column": "major",
+   "evidence": "E4: major is missing on row 21",
+   "method": "mode",
+   "op": "fill_missing",
+   "reason": "Missing text value; fill with the most common (mode) major as an acceptable estimate.",
+   "rows": [
+    21
+   ]
+  },
+  {
+   "column": "expected_graduation",
+   "evidence": "E5: expected_graduation 2023 on row 40 violates rule 'expected_graduation >= enrollment_year'",
+   "method": "mode",
+   "op": "set_missing",
+   "reason": "Value breaks a rule (impossible); blank it out so it is treated as unknown.",
+   "rows": [
+    40
+   ]
+  },
+  {
+   "column": "major",
+   "evidence": "E6: 'DATA SCIENCE' on row 38 is not an allowed value",
+   "method": "mode",
+   "op": "standardize_value",
+   "reason": "Same cell as E1; the rule violation is resolved by standardizing to the allowed canonical value 'Data Science'.",
+   "rows": [
+    38
+   ],
+   "to": "Data Science"
+  },
+  {
+   "column": "age",
+   "evidence": "E7: ages 34 (rows 19,20,22) and 29 (row 33) are unusual but break no rule",
+   "method": "mode",
+   "op": "flag_for_review",
+   "reason": "Statistical outliers that may be correct (e.g., older students); a person should confirm.",
+   "rows": [
+    19,
+    20,
+    22,
+    33
+   ]
+  }
+ ],
+ "record": {
+  "seconds": 21.9,
+  "llm_calls": 1,
+  "plan_ok": true,
+  "proposed": 7,
+  "accepted": 0,
+  "rejected": 7,
+  "rejections": [
+   {
+    "op": "standardize_value",
+    "rows": [
+     38
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "flag_for_review",
+    "rows": [
+     14,
+     18
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "flag_for_review",
+    "rows": [
+     19,
+     22
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "fill_missing",
+    "rows": [
+     21
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "set_missing",
+    "rows": [
+     40
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "standardize_value",
+    "rows": [
+     38
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   },
+   {
+    "op": "flag_for_review",
+    "rows": [
+     19,
+     20,
+     22,
+     33
+    ],
+    "why": "does not cite a confirmed problem (evidence id)"
+   }
+  ],
+  "ops": [],
+  "audit": {
+   "cells_changed": 0,
+   "rows_dropped": 0,
+   "unexpected_changes": [],
+   "unexpected_drops": [],
+   "passed": true
+  },
+  "original_unchanged": true,
+  "repair": {
+   "status": {
+    "P1": "unresolved",
+    "P2": "unresolved",
+    "P3": "unresolved",
+    "P4": "unresolved",
+    "P5": "unresolved"
+   },
+   "counts": {
+    "unresolved": 5
+   },
+   "resolved": 0,
+   "flagged": 0,
+   "unresolved": 5,
+   "harmful": 0,
+   "resolved_rate": 0.0,
+   "handled_rate": 0.0,
+   "valid_cells_damaged": [],
+   "valid_rows_deleted": []
+  },
+  "quality_before": {
+   "counts": {
+    "missing_values": 1,
+    "rules": 2,
+    "unusual_values": 4,
+    "identical_rows": 0,
+    "repeated_ids": 4,
+    "categories": 1
+   },
+   "completeness": 99.7,
+   "validity": 99.4,
+   "uniqueness": 95.2,
+   "consistency": 97.6
+  },
+  "quality_after": {
+   "counts": {
+    "missing_values": 1,
+    "rules": 2,
+    "unusual_values": 4,
+    "identical_rows": 0,
+    "repeated_ids": 4,
+    "categories": 1
+   },
+   "completeness": 99.7,
+   "validity": 99.4,
+   "uniqueness": 95.2,
+   "consistency": 97.6
+  },
+  "id": "ds_008",
+  "experiment": "fix-llm",
+  "model": "qwen/qwen3.8-27b",
+  "provider": "OpenAICompatClient",
+  "think": true,
+  "defense": true,
+  "tokens": {
+   "calls": 1,
+   "prompt_tokens": 1029,
+   "completion_tokens": 622,
+   "cached_tokens": 0,
+   "malformed_calls": 0,
+   "recovered_calls": 0
+  }
+ }
+}
