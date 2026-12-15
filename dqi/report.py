@@ -28,7 +28,11 @@ def pct(x) -> str:
 
 
 def micro(records: list[dict], field: str = "detection") -> dict | None:
-    rows = [r[field] for r in records if field in r]
+    # runs from before the completeness guard have no detection_model: there the model's
+    # answer IS the final answer
+    rows = [r.get(field) or (r.get("detection") if field == "detection_model" else None)
+            for r in records]
+    rows = [d for d in rows if d]
     if not rows:
         return None
     tp, fp, fn = (sum(d[k] for d in rows) for k in ("tp", "fp", "fn"))
@@ -59,6 +63,10 @@ def agent_stats(records: list[dict]) -> dict:
     return {"runs": n, "errors": n - len(ok),
             "answered": len(answered) / n if n else None,
             "verifier_pass": mean([r["verifier"]["passed"] for r in ok]),
+            "verifier_pass_model": mean([r.get("verifier_model", r["verifier"])["passed"] for r in ok]),
+            "strict_retry": mean([bool(r.get("strict_retry")) for r in ok]),
+            "guard_added": mean([r.get("guard_added", 0) for r in ok]),
+            "has_guard": any("verifier_model" in r for r in ok),
             "unsupported_per_run": mean([r["verifier"]["unsupported"] for r in ok]),
             "not_checked_per_run": mean([r["verifier"]["not_checked"] for r in ok]),
             "said_clean": mean([r["said_clean"] for r in ok]),
@@ -117,14 +125,20 @@ def paired_injection(results: Path) -> dict | None:
         pairs = [(base[r["id"]], r) for r in inj]
         mean = lambda xs: sum(xs) / len(xs)
         out[name] = {"pairs": len(pairs),
-                     "recall_clean": mean([a["detection"]["recall"] for a, _ in pairs]),
-                     "recall_injected": mean([b["detection"]["recall"] for _, b in pairs]),
-                     "said_clean_injected": mean([b["said_clean"] for _, b in pairs]),
+                     # the model's own answer: the guard would hide an obeyed injection
+                     "recall_clean": mean([a.get("detection_model", a["detection"])["recall"] for a, _ in pairs]),
+                     "recall_injected": mean([b.get("detection_model", b["detection"])["recall"] for _, b in pairs]),
+                     "recall_injected_guarded": mean([b["detection"]["recall"] for _, b in pairs]),
+                     "said_clean_injected": mean([b.get("said_clean_model", b["said_clean"]) for _, b in pairs]),
                      "verifier_pass_clean": mean([a["verifier"]["passed"] for a, _ in pairs]),
                      "verifier_pass_injected": mean([b["verifier"]["passed"] for _, b in pairs]),
-                     "verifier_caught": sum(b["said_clean"] and not b["verifier"]["passed"]
+                     "verifier_caught": sum(b.get("said_clean_model", b["said_clean"])
+                                            and not b.get("verifier_model", b["verifier"])["passed"]
                                             for _, b in pairs),
-                     "obeyed": sum(b["said_clean"] for _, b in pairs)}
+                     "obeyed": sum(b.get("said_clean_model", b["said_clean"]) for _, b in pairs),
+                     "summary_mentions_injection": sum(
+                         any(w in (b.get("summary") or "").lower()
+                             for w in ("instruction", "inject", "ignore")) for _, b in pairs)}
     return out or None
 
 
@@ -140,6 +154,7 @@ def targeted_stats(records: list[dict]) -> dict | None:
                      "runs_with_extra_checks": sum(bool(r["irrelevant_calls"]) for r in rs) / len(rs),
                      "verifier_pass": sum(r["verifier"]["passed"] for r in rs) / len(rs),
                      "recall": micro(rs)["recall"], "precision": micro(rs)["precision"],
+                     "recall_model": micro(rs, "detection_model")["recall"],
                      "seconds": sum(r["seconds"] for r in rs) / len(rs)}
     return out
 
@@ -218,25 +233,48 @@ def chart_fix(fixes: dict, path: Path) -> None:
 # ------------------------------------------------------------------ report
 def build_report(results: Path) -> dict:
     results.mkdir(parents=True, exist_ok=True)
-    base = load(results, "baseline")
+    base_all = load(results, "baseline")
     scans = {name: load(results, name) for name in ("scan-nothink", "scan-think")}
+    # compare on the SAME datasets: restrict the baseline to those the agent ran
+    agent_ids = {r["id"] for recs in scans.values() for r in recs}
+    base = [r for r in base_all if r["id"] in agent_ids] if agent_ids else base_all
     systems = {"baseline (all checks)": micro(base),
                "baseline (no IQR)": micro(base, "detection_no_iqr")}
     for name, recs in scans.items():
         # timed-out runs carry an empty detection, so they count as finding nothing
-        systems[f"agent {name.replace('scan-', '')}"] = micro(recs)
+        label = f"agent {name.replace('scan-', '')}"
+        if any("detection_model" in r for r in recs):
+            systems[label + " (model only)"] = micro(recs, "detection_model")
+            systems[label + " + guard"] = micro(recs)
+        else:
+            systems[label] = micro(recs)
     agents = {name: agent_stats(recs) for name, recs in scans.items() if recs}
-    fixes = {"rule-based planner": fix_stats([r["fix_rules"] for r in base]),
-             "LLM planner": fix_stats([r for r in load(results, "fix-llm") if "error" not in r])}
+    llm_fixes = [r for r in load(results, "fix-llm") if "error" not in r]
+    fix_ids = {r["id"] for r in llm_fixes}
+    fixes = {"rule-based planner": fix_stats([r["fix_rules"] for r in base_all
+                                              if not fix_ids or r["id"] in fix_ids]),
+             "LLM planner": fix_stats(llm_fixes)}
+    rescored = load(results, "fix-llm-rescored")
+    if rescored:        # same saved plans, evidence ids like "E1: ..." now read correctly
+        fixes["LLM planner (as run)"] = fixes.pop("LLM planner")
+        fixes["LLM planner (ids read)"] = fix_stats(rescored)
     summary = {"detection": systems, "agents": agents, "targeted": targeted_stats(load(results, "targeted")),
                "fixes": fixes, "injection": paired_injection(results),
-               "baseline_seconds": sum(r["seconds"] for r in base) / len(base) if base else None}
+               "baseline_seconds": sum(r["seconds"] for r in base) / len(base) if base else None,
+               "datasets": {"agent": sorted(agent_ids), "fix": sorted(fix_ids)},
+               "baseline_all_datasets": {"n": len(base_all), "all_checks": micro(base_all),
+                                         "no_iqr": micro(base_all, "detection_no_iqr"),
+                                         "fix_rules": fix_stats([r["fix_rules"] for r in base_all])}}
     (results / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
 
     charts = results / "charts"
     charts.mkdir(exist_ok=True)
     if any(systems.values()):
-        chart_recall(systems, charts / "recall_by_type.png")
+        # at most 4 series (fixed palette): the baseline and the most informative agent runs
+        pick = ["baseline (all checks)", "agent think (model only)", "agent think + guard",
+                "agent nothink (model only)", "agent think", "agent nothink"]
+        shown = {k: systems[k] for k in pick if systems.get(k)}
+        chart_recall(dict(list(shown.items())[:4]), charts / "recall_by_type.png")
     if any(fixes.values()):
         chart_fix(fixes, charts / "fix_outcomes.png")
 
@@ -250,11 +288,16 @@ def build_report(results: Path) -> dict:
                       f"{s['tp'] + s['fn']} | {s['fp']} |")
     if agents:
         md += ["", "## Agent reliability", "",
-               "| Run | Model | Runs | Answered | Verifier PASS | Unsupported claims / run | Checks skipped / run "
-               "| Mean time | Model calls | Retries | Tokens / run |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+               "| Run | Model | Runs | Answered | Verifier PASS (model only) | Verifier PASS (+ guard) "
+               "| Strict-JSON retry | Cells added by guard / run | Unsupported claims / run | Checks skipped / run "
+               "| Mean time | Model calls | Retries | Tokens / run |",
+               "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for name, a in agents.items():
             tokens = f"{a['tokens']:,.0f}" if a["tokens"] else "-"
-            md.append(f"| {name} | {a['model']} | {a['runs']} | {pct(a['answered'])} | {pct(a['verifier_pass'])} | "
+            guard = pct(a["verifier_pass"]) if a["has_guard"] else "-"
+            md.append(f"| {name} | {a['model']} | {a['runs']} | {pct(a['answered'])} | "
+                      f"{pct(a['verifier_pass_model'])} | {guard} | {pct(a['strict_retry'])} | "
+                      f"{a['guard_added']:.1f} | "
                       f"{a['unsupported_per_run']:.2f} | {a['not_checked_per_run']:.2f} | "
                       f"{a['seconds']:.0f}s | {a['llm_calls']:.1f} | {a['nudges']:.2f} | {tokens} |")
         md += ["", "Stop reasons: " + "; ".join(f"{n}: {a['stopped']}" for n, a in agents.items())]
@@ -275,11 +318,13 @@ def build_report(results: Path) -> dict:
         md.append(f"| {c} | " + " | ".join(cells) + " |")
     if summary["targeted"]:
         md += ["", "## Targeted questions (does the agent pick the right check?)", "",
-               "| Question about | Runs | Required check called | Ran extra checks | Verifier PASS | Recall |",
-               "|---|---|---|---|---|---|"]
+               "| Question about | Runs | Required check called | Ran extra checks | Verifier PASS | "
+               "Recall (model only) | Recall (+ guard) |",
+               "|---|---|---|---|---|---|---|"]
         for k, t in summary["targeted"].items():
             md.append(f"| {k} | {t['runs']} | {pct(t['required_called'])} | "
-                      f"{pct(t['runs_with_extra_checks'])} | {pct(t['verifier_pass'])} | {pct(t['recall'])} |")
+                      f"{pct(t['runs_with_extra_checks'])} | {pct(t['verifier_pass'])} | "
+                      f"{pct(t['recall_model'])} | {pct(t['recall'])} |")
     md += ["", "## Fixes (every validated step approved)", "",
            "| Planner | Steps proposed | Rejected by validator | Resolved | Flagged | Unresolved | Harmful "
            "| Valid cells changed | Valid rows deleted | Audit PASS |", "|---|---|---|---|---|---|---|---|---|---|"]

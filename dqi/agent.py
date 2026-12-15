@@ -13,6 +13,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .guard import complete_findings
+from .llm import parse_value
 from .tools import TOOL_SCHEMAS, normalized_args, run_tool
 
 VALID_CHECKS = {"missing_values", "unusual_values", "duplicates", "categories", "rules"}
@@ -117,6 +119,24 @@ FINAL_ANSWER_SCHEMA = {
 }
 AGENT_TOOLS = TOOL_SCHEMAS + [FINAL_ANSWER_SCHEMA]
 
+# The same answer as a strict JSON schema (every field required, no extra keys). Used when a
+# final answer could not be read: the API then constrains the output to this schema.
+FINAL_JSON_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["summary", "findings", "could_not_answer"],
+    "properties": {
+        "summary": {"type": "string"},
+        "findings": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["check", "column", "rows", "detail"],
+            "properties": {"check": {"type": "string", "enum": sorted(VALID_CHECKS)},
+                           "column": {"type": ["string", "null"]},
+                           "rows": {"type": "array", "items": {"type": "integer"}},
+                           "detail": {"type": "string"}}}},
+        "could_not_answer": {"type": ["string", "null"]},
+    },
+}
+
 
 @dataclass
 class AgentResult:
@@ -130,6 +150,9 @@ class AgentResult:
     warnings: list = field(default_factory=list)
     llm_calls: int = 0                  # how many times the model was asked
     llm_seconds: float = 0.0            # time spent waiting for the model
+    strict_retry: bool = False          # final answer unreadable -> asked again in strict JSON
+    model_findings: list | None = None  # findings exactly as the model wrote them
+    guard_added: int = 0                # problem cells the completeness guard added back
 
 
 def _strip_thinking(text: str) -> str:
@@ -158,14 +181,17 @@ def answer_from_args(args) -> dict | None:
             return None
     if not isinstance(args, dict) or not ({"summary", "findings"} & set(args)):
         return None
-    findings = args.get("findings") or []
-    if isinstance(findings, str):  # some models send the list as a JSON string
-        try:
-            findings = json.loads(findings)
-        except json.JSONDecodeError:
-            findings = []
+    findings = args.get("findings")
+    if findings is None or findings == "":
+        findings = []
+    if isinstance(findings, str):  # some models send the list as text
+        findings = parse_value(findings)
+    if not isinstance(findings, list):
+        # Unreadable findings are NOT "no problems": return None so the loop asks again.
+        # (The first Groq benchmark run turned these into empty answers.)
+        return None
     return {"summary": str(args.get("summary") or ""),
-            "findings": findings if isinstance(findings, list) else [],
+            "findings": findings,
             "could_not_answer": args.get("could_not_answer")}
 
 
@@ -188,7 +214,9 @@ def clean_findings(answer: dict, warnings: list) -> dict:
 
 
 def run_agent(question: str, csv_path: str, llm, max_steps: int = 20,
-              log=print, defend_injection: bool = True) -> AgentResult:
+              log=print, defend_injection: bool = True, guard: bool = True) -> AgentResult:
+    """guard=True: after the answer, add back problems the agent's own tools reported but the
+    model left out (see dqi/guard.py). The model's own findings are kept in model_findings."""
     result = AgentResult(question=question, csv_path=csv_path)
 
     def event(kind: str, text: str, **data):
@@ -209,7 +237,7 @@ def run_agent(question: str, csv_path: str, llm, max_steps: int = 20,
         started = time.perf_counter()
         if force_json:
             force_json = False
-            message = llm.chat(messages, json_mode=True)
+            message = llm.chat(messages, json_mode=True, schema=FINAL_JSON_SCHEMA)
         else:
             message = llm.chat(messages, tools=AGENT_TOOLS)
         result.llm_calls += 1
@@ -273,6 +301,11 @@ def run_agent(question: str, csv_path: str, llm, max_steps: int = 20,
             else parse_final_answer(content)
         if answer is None and format_nudges < 2:
             format_nudges += 1
+            if final_args is not None:
+                # It did call final_answer, but the findings could not be read (Groq run 1).
+                # Asking again the same way tends to fail the same way: use strict JSON now.
+                format_nudges = 2
+                result.strict_retry = True
             force_json = format_nudges == 2
             mode = " (strict JSON mode)" if force_json else ""
             event("nudge", f"[step {step}] no usable final answer -> asked again{mode}")
@@ -286,8 +319,15 @@ def run_agent(question: str, csv_path: str, llm, max_steps: int = 20,
             event("stop", f"[step {step}] stopped: model never produced a usable final answer")
         else:
             result.answer = clean_findings(answer, result.warnings)
+            result.model_findings = [dict(f) for f in result.answer["findings"]]
             result.stopped_reason = "answered"
             event("final", f"[step {step}] model finished with a final answer")
+            if guard:
+                result.answer, result.guard_added = complete_findings(result.answer,
+                                                                      result.tool_calls)
+                if result.guard_added:
+                    event("guard", f"[guard] added {result.guard_added} problem cell(s) the "
+                                   "tools reported but the answer left out")
         return result
 
     result.stopped_reason = "max_steps"

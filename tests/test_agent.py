@@ -18,7 +18,7 @@ class FakeLLM:
         self.seen = []
         self.json_mode_calls = []
 
-    def chat(self, messages, tools=None, json_mode=False):
+    def chat(self, messages, tools=None, json_mode=False, schema=None):
         self.seen.append([dict(m) for m in messages])
         self.json_mode_calls.append(json_mode)
         return self.replies.pop(0)

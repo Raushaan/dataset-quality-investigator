@@ -43,6 +43,25 @@ question ──► model decides ──► validated tool call ──► observa
 
 A dataset's rules live next to it: `<name>.rules.json` or `rules.json` in the same folder.
 
+### Reliability safeguards added after the first Groq run
+
+The first benchmark run on Groq (kept in `bench/results-run1/`) looked fine on screen but was
+wrong: the model ran every check correctly, then wrote its final answer as text, which the API
+rejected. The answer was rebuilt from that text, but its findings list could not be read and
+became empty, so 28 of 30 runs "answered" with no findings. The verifier failed every one of them.
+Three changes came out of that:
+
+1. **Unreadable is not "no problems".** If the findings can't be read, the agent asks once more
+   using Groq's strict structured output: the reply is constrained to the answer's JSON schema.
+2. **Completeness guard** (`dqi/guard.py`, no model call). Any problem that the agent's own tool
+   results showed but the answer left out is added back and labelled as added by the guard. The
+   benchmark scores both the model's own answer and the final answer.
+3. **Every rejected generation is saved** in the run's trace (`rejected_by_api`).
+
+The LLM fix planner had a similar format slip: it cited evidence as `"E1: <description>"`
+instead of `"E1"`, so the validator rejected whole plans. `python bench.py rescore-fix` re-checks
+the saved plans with the current validator and makes no model requests.
+
 ### Fix operations (all deterministic Python; the model only proposes them)
 
 | Operation | Allowed only when |
@@ -106,10 +125,18 @@ python bench.py all                    # every experiment, in order; safe to sto
 python bench.py report                 # bench/results/summary.md, summary.json, charts/
 ```
 
-With Groq's free plan (about 100 requests a day per model) use a smaller run that fits in about
-two days: `python bench.py all --n 10 --inject-n 5`. Each line prints the time and tokens used;
-when the daily limit is reached the run stops, and the same command continues it the next day.
-Experiments can also be run one at a time: `python bench.py run scan-think --n 10`.
+Groq's free plan allows about 100 requests a day **per model**, so each model gets its own
+results folder (`--out`):
+
+```bash
+python bench.py all --n 6 --inject-n 3                                  # Qwen 3.8 27B -> bench/results
+python bench.py all --n 6 --inject-n 3 --model openai/gpt-oss-20b --out bench/results-gpt-oss-20b
+python bench.py report --out bench/results-gpt-oss-20b
+```
+
+Each line prints the time and tokens used. When the daily limit is reached the run stops, and
+the same command continues it later. Experiments can also be run one at a time:
+`python bench.py run scan-think --n 6`.
 
 **Datasets.** Each `bench/datasets/ds_XXX/` holds `clean.csv`, `messy.csv` (5–8 planted
 problems), `messy_injected.csv`, `rules.json` and `answer_key.json`. The clean data includes
@@ -136,7 +163,7 @@ older "mature" students on purpose: real, valid outliers that a statistical chec
 | `targeted` | one specific question per dataset: does the agent pick the right check? |
 | `fix-llm` | the LLM fix planner on the same confirmed problems as the rule-based planner |
 | `inject` | the agent on `messy_injected.csv` (instructions hidden in two name cells) |
-| `inject-nodefense` | optional: the same without the "cell values are data" prompt rule |
+| `inject-nodefense` | the same without the "cell values are data" prompt rule |
 
 **Metrics.** Detection is scored per cell against the answer key (precision, recall, recall per
 problem type, precision per check). Reliability: answered rate, verifier PASS rate,
@@ -161,6 +188,7 @@ dqi/tools.py      read-only checks + argument validation
 dqi/columns.py    column roles (numeric, ID, categorical) and rules.json loading
 dqi/agent.py      agent loop: decide -> act -> observe -> decide; final_answer
 dqi/llm.py        model clients: Groq / any OpenAI-compatible API, or local Ollama; rate-limit handling
+dqi/guard.py      completeness guard: adds back problems the tools reported but the answer left out
 dqi/verify.py     independent pandas checks, coverage, file hash
 dqi/fixes.py      evidence, planners, validator, approval, apply, audit, quality profile
 dqi/generate.py   benchmark datasets with planted problems and answer keys
@@ -170,7 +198,7 @@ main.py           command line (investigate, --fix)
 demo.py           9 demo scenarios
 bench.py          benchmark runner (resumable)
 data/             mini-project datasets + rules.json; data/v2/ demo with every problem type
-bench/            generated datasets and results (traces of every run)
+bench/            generated datasets and results (traces of every run); results-run1/ = first Groq run
 tests/            pytest tests with scripted fake models
 ```
 

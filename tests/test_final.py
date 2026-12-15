@@ -201,3 +201,13 @@ def test_all_checks_in_one_turn_takes_three_requests():
     result = run_agent("Is this dataset clean?", V2, ParallelAgent(), log=quiet)
     report = verify(V2, result.answer, result.tool_calls, file_fingerprint(V2), full_scan=True)
     assert report["passed"] and result.llm_calls == 3
+
+
+def test_fill_median_into_numeric_column_that_holds_text(tmp_path):
+    # Found while re-scoring the Groq plans: pandas 3 stores this column as strings.
+    from dqi.fixes import apply_steps
+    csv = tmp_path / "d.csv"
+    csv.write_text("student_id,credits\nS1,10\nS2,twenty\nS3,\nS4,30\n")
+    out = apply_steps(str(csv), [{"op": "fill_missing", "column": "credits", "rows": [2],
+                                  "method": "median", "evidence": "E1"}])
+    assert float(out["cleaned"].at[2, "credits"]) == 20.0

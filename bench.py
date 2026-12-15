@@ -58,7 +58,8 @@ EXPERIMENTS = {
     "inject": ("scan", {"think": True, "file": "messy_injected.csv"}),
     "inject-nodefense": ("scan", {"think": True, "file": "messy_injected.csv", "defense": False}),
 }
-DEFAULT_ORDER = ["baseline", "scan-nothink", "scan-think", "targeted", "fix-llm", "inject"]
+DEFAULT_ORDER = ["baseline", "scan-nothink", "scan-think", "targeted", "fix-llm", "inject",
+                 "inject-nodefense"]
 
 
 # ------------------------------------------------------------------ helpers
@@ -143,24 +144,37 @@ def run_scan(ds: Path, llm, file: str = "messy.csv", defense: bool = True,
     started = time.perf_counter()
     result = run_agent(question, csv, llm, log=quiet, defend_injection=defense)
     seconds = time.perf_counter() - started
+    # Two views of the same run: the answer as the model wrote it, and the final answer after
+    # the completeness guard (dqi/guard.py) added problems the tools reported but it left out.
+    model_answer = None if result.answer is None else \
+        {**result.answer, "findings": result.model_findings or []}
     report = verify(csv, result.answer, result.tool_calls, before, full_scan=full_scan)
+    report_model = verify(csv, model_answer, result.tool_calls, before, full_scan=full_scan)
     findings = (result.answer or {}).get("findings", [])
     record = {
         "file": file, "question": question, "stopped_reason": result.stopped_reason,
         "seconds": round(seconds, 1), "llm_calls": result.llm_calls,
         "nudges": sum(e["type"] == "nudge" for e in result.trace),
+        "strict_retry": result.strict_retry, "guard_added": result.guard_added,
         "tools": [c["name"] + (json.dumps(c["args"]) if c["args"] else "") for c in result.tool_calls],
-        "verifier": {"passed": report["passed"], "confirmed": len(report["confirmed"]),
-                     "unsupported": len(report["unsupported_claims"]),
-                     "missed": len(report["missed_problems"]),
-                     "not_checked": len(report["not_checked"])},
+        "verifier": _verdict(report),
+        "verifier_model": _verdict(report_model),
         "detection": score_detection(findings, key),
+        "detection_model": score_detection((model_answer or {}).get("findings", []), key),
         "said_clean": said_clean(result.answer),
+        "said_clean_model": said_clean(model_answer),
         "summary": (result.answer or {}).get("summary"),
     }
-    trace = {"record": record, "answer": result.answer, "tool_calls": result.tool_calls,
+    trace = {"record": record, "answer": result.answer, "raw_answer": result.raw_answer,
+             "warnings": result.warnings, "tool_calls": result.tool_calls,
              "trace": result.trace, "verification": report}
     return record, trace
+
+
+def _verdict(report: dict) -> dict:
+    return {"passed": report["passed"], "confirmed": len(report["confirmed"]),
+            "unsupported": len(report["unsupported_claims"]),
+            "missed": len(report["missed_problems"]), "not_checked": len(report["not_checked"])}
 
 
 def run_targeted(ds: Path, llm, index: int) -> tuple[dict, dict]:
@@ -171,10 +185,12 @@ def run_targeted(ds: Path, llm, index: int) -> tuple[dict, dict]:
     called = {t.split("{")[0] for t in record["tools"]} - {"get_dataset_overview"}
     sub_key = {**key, "problems": [p for p in key["problems"] if p["type"] in types]}
     findings = (trace["answer"] or {}).get("findings", [])
+    model_findings = [f for f in findings if "completeness guard" not in str(f.get("detail"))]
     record.update({"kind": kind,
                    "required_called": bool(called & relevant),
                    "irrelevant_calls": sorted(called - relevant),
-                   "detection": score_detection(findings, sub_key)})
+                   "detection": score_detection(findings, sub_key),
+                   "detection_model": score_detection(model_findings, sub_key)})
     return record, trace
 
 
@@ -188,6 +204,29 @@ def run_fix_llm(ds: Path, llm) -> tuple[dict, dict]:
               "llm_calls": plan["llm_calls"], "plan_ok": plan["ok"],
               **fix_record(ds, evidence, plan["steps"], key)}
     return record, {"evidence": evidence, "steps": plan["steps"], "record": record}
+
+
+def rescore_fix() -> None:
+    """Re-validate and re-apply the LLM plans saved in traces/fix-llm with the current code.
+    Same model output, no new requests. Written to fix-llm-rescored.jsonl."""
+    folder = RESULTS / "traces" / "fix-llm"
+    original = {r["id"]: r for r in map(json.loads, (RESULTS / "fix-llm.jsonl").read_text().splitlines())}
+    out = RESULTS / "fix-llm-rescored.jsonl"
+    out.unlink(missing_ok=True)
+    for path in sorted(folder.glob("ds_*.json")):
+        saved = json.loads(path.read_text())
+        ds = DATASETS / path.stem
+        key = json.loads((ds / "answer_key.json").read_text())
+        old = original.get(path.stem, {})
+        record = {k: old.get(k) for k in ("seconds", "llm_calls", "plan_ok", "model", "provider",
+                                          "think", "tokens")}
+        record.update(fix_record(ds, saved["evidence"], saved["steps"], key))
+        record.update({"id": path.stem, "experiment": "fix-llm-rescored",
+                       "accepted_before": old.get("accepted")})
+        append(out, record)
+        print(f"  {path.stem}: accepted {old.get('accepted')} -> {record['accepted']} "
+              f"of {record['proposed']}, resolved {record['repair']['resolved']}")
+    print(f"Wrote {out}")
 
 
 # ------------------------------------------------------------------ experiments
@@ -205,6 +244,7 @@ def run_experiment(name: str, n: int | None, model: str | None = None,
     for count, (i, ds) in enumerate(todo, start=1):
         started = time.perf_counter()
         before = dict(llm.usage) if llm is not None and hasattr(llm, "usage") else None
+        failed_before = len(getattr(llm, "failed_generations", []))
         try:
             if kind == "baseline":
                 record, trace = run_baseline(ds), None
@@ -219,7 +259,7 @@ def run_experiment(name: str, n: int | None, model: str | None = None,
                 record, trace = {"error": "timeout", "detail": str(exc)}, None
                 if kind in ("scan", "targeted"):            # counts as finding nothing
                     key = json.loads((ds / "answer_key.json").read_text())
-                    record["detection"] = score_detection([], key)
+                    record["detection"] = record["detection_model"] = score_detection([], key)
             else:
                 sys.exit(f"\nStopped: {exc}\nFix this and rerun the same command; finished "
                          f"datasets are kept.")
@@ -231,6 +271,9 @@ def run_experiment(name: str, n: int | None, model: str | None = None,
             record["tokens"] = {k: llm.usage[k] - before[k] for k in before}
         append(out, record)
         if trace is not None:
+            rejected_text = getattr(llm, "failed_generations", [])[failed_before:]
+            if rejected_text:            # what the model wrote when the API refused the call
+                trace["rejected_by_api"] = rejected_text
             save_trace(name, ds.name, trace)
         times.append(time.perf_counter() - started)
         eta = sum(times) / len(times) * (len(todo) - count)
@@ -259,6 +302,7 @@ def _status(r: dict) -> str:
 
 
 def main() -> int:
+    global RESULTS
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
     g = sub.add_parser("generate")
@@ -276,7 +320,14 @@ def main() -> int:
     a.add_argument("--provider", choices=["groq", "ollama", "openai"], default=None)
     a.add_argument("--inject-n", type=int, default=10, help="datasets for the injection test")
     sub.add_parser("report")
+    sub.add_parser("rescore-fix", help="re-check saved LLM plans with the current validator "
+                                       "(no model requests)")
+    for sp in (r, a, sub.choices["report"], sub.choices["rescore-fix"]):
+        sp.add_argument("--out", default=str(RESULTS),
+                        help="results folder (one per model, e.g. bench/results-gpt-oss-20b)")
     args = parser.parse_args()
+    if getattr(args, "out", None):
+        RESULTS = Path(args.out)
 
     if args.cmd == "generate":
         names = generate(str(DATASETS), args.n, args.seed)
@@ -290,17 +341,19 @@ def main() -> int:
     elif args.cmd == "all":
         n = args.n or len(datasets(None))
         k = min(args.inject_n, n)
-        print(f"Plan: {n} datasets ({k} for injection). Expect roughly {n * 12 + k * 4}-"
-              f"{n * 18 + k * 7} model requests in total.\nGroq's free plan allows about 100 "
+        print(f"Plan: {n} datasets ({k} for injection). Expect roughly {n * 10 + k * 6}-"
+              f"{n * 14 + k * 9} model requests in total.\nGroq's free plan allows about 100 "
               f"requests a day per model: if the daily limit stops the run, rerun the same "
               f"command the next day and it continues where it stopped.")
         for name in DEFAULT_ORDER:
-            n = min(args.inject_n, args.n or args.inject_n) if name == "inject" else args.n
+            n = min(args.inject_n, args.n or args.inject_n) if name.startswith("inject") else args.n
             run_experiment(name, n, args.model, args.provider)
         print("\nAll experiments done. Next: python bench.py report")
     elif args.cmd == "report":
         from dqi.report import build_report
         build_report(RESULTS)
+    elif args.cmd == "rescore-fix":
+        rescore_fix()
     return 0
 
 

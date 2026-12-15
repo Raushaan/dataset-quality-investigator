@@ -11,6 +11,7 @@ OpenAI-compatible API: set DQI_API_URL and DQI_API_KEY as well.
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import re
@@ -43,12 +44,66 @@ def _new_usage() -> dict:
             "malformed_calls": 0, "recovered_calls": 0}
 
 
-def _value(text: str):
+def _salvage_list(text: str) -> list | None:
+    """Keep the complete objects of a JSON list that was cut off (or has junk after it)."""
+    start = text.find("[")
+    if start == -1:
+        return None
+    decoder, items, i = json.JSONDecoder(), [], start + 1
+    while i < len(text):
+        while i < len(text) and text[i] in " \t\r\n,":
+            i += 1
+        if i >= len(text) or text[i] == "]":
+            break
+        try:
+            item, i = decoder.raw_decode(text, i)
+        except json.JSONDecodeError:
+            break                      # the rest was cut off: keep what was complete
+        items.append(item)
+    return items or None
+
+
+def parse_value(text: str):
+    """Turn a parameter the model wrote as text back into data.
+    Tries JSON, then Python literals (single quotes, None/True), then the complete part of a
+    list that was cut off. Anything else stays a string, and the caller decides."""
     text = text.strip()
     try:
         return json.loads(text)
     except json.JSONDecodeError:
-        return text
+        pass
+    try:
+        value = ast.literal_eval(text)
+        if isinstance(value, (list, dict, int, float, bool)) or value is None:
+            return value
+    except (ValueError, SyntaxError, MemoryError, RecursionError):
+        pass
+    if text.startswith("["):
+        salvaged = _salvage_list(text)
+        if salvaged is not None:
+            return salvaged
+    return text
+
+
+def _json_calls(text: str) -> list[dict]:
+    """Tool calls written as JSON: inside <tool_call> tags or as bare objects
+    {"name": ..., "arguments": {...}} (also lists of them)."""
+    decoder, found, i = json.JSONDecoder(), [], 0
+    while True:
+        i = text.find("{", i)
+        if i == -1:
+            return found
+        try:
+            data, end = decoder.raw_decode(text, i)
+        except json.JSONDecodeError:
+            i += 1
+            continue
+        if isinstance(data, dict) and isinstance(data.get("name"), str):
+            args = data.get("arguments", data.get("parameters")) or {}
+            if isinstance(args, str):
+                args = parse_value(args)
+            found.append({"name": data["name"], "arguments": args if isinstance(args, dict) else {}})
+        i = end
 
 
 def parse_text_tool_calls(text: str) -> list[dict]:
@@ -57,23 +112,17 @@ def parse_text_tool_calls(text: str) -> list[dict]:
     Handles Qwen's XML style
         <function=final_answer><parameter=summary>...</parameter>...</function>
     and the JSON style
-        <tool_call>{"name": "...", "arguments": {...}}</tool_call>
+        <tool_call>{"name": "...", "arguments": {...}}</tool_call>   (tags optional)
     """
     calls = []
     for m in re.finditer(r"<function=([\w.\-]+)>(.*?)(?:</function>|$)", text, re.DOTALL):
         params = {}
-        for p in re.finditer(r"<parameter=([\w.\-]+)>(.*?)(?=</parameter>|<parameter=|</function>|$)",
+        for p in re.finditer(r"<parameter=([\w.\-]+)>(.*?)(?=</parameter>|<parameter=|</function>|</tool_call>|$)",
                              m.group(2), re.DOTALL):
-            params[p.group(1)] = _value(p.group(2))
+            params[p.group(1)] = parse_value(p.group(2))
         calls.append({"name": m.group(1), "arguments": params})
     if not calls:
-        for m in re.finditer(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", text, re.DOTALL):
-            try:
-                data = json.loads(m.group(1))
-            except json.JSONDecodeError:
-                continue
-            if isinstance(data, dict) and data.get("name"):
-                calls.append({"name": data["name"], "arguments": data.get("arguments") or {}})
+        calls = _json_calls(text)
     return [{"id": f"recovered_{i}", "function": c} for i, c in enumerate(calls, start=1)]
 
 
@@ -88,8 +137,9 @@ class OllamaClient:
         self.usage = _new_usage()
 
     def chat(self, messages: list[dict], tools: list[dict] | None = None,
-             json_mode: bool = False) -> dict:
-        """Send the conversation; return the assistant message dict."""
+             json_mode: bool = False, schema: dict | None = None) -> dict:
+        """Send the conversation; return the assistant message dict.
+        json_mode: reply with JSON only (no tools); schema: constrain it to this JSON schema."""
         payload = {
             "model": self.model,
             "messages": messages,
@@ -99,7 +149,7 @@ class OllamaClient:
         if tools:
             payload["tools"] = tools
         if json_mode:
-            payload["format"] = "json"
+            payload["format"] = schema or "json"     # Ollama accepts a JSON schema here
         if self.model.startswith("qwen3"):
             payload["think"] = self.think
 
@@ -191,22 +241,32 @@ class OpenAICompatClient:
         self.timeout = timeout
         self.max_wait = max_wait
         self.usage = _new_usage()
+        self.failed_generations: list[str] = []   # raw text of tool calls the API rejected
 
     def _reasoning(self) -> dict:
         name = self.model.lower()
         if "qwen" in name:        # Qwen3 family: reasoning on ("default") or off ("none")
             return {"reasoning_effort": "default" if self.think else "none",
                     "reasoning_format": "hidden"}
-        if "gpt-oss" in name:     # cannot switch off; low vs medium effort instead
+        if "gpt-oss" in name:     # cannot switch off; low vs medium effort instead.
+            # gpt-oss rejects reasoning_format; include_reasoning=False hides the reasoning.
             return {"reasoning_effort": "medium" if self.think else "low",
-                    "reasoning_format": "hidden"}
+                    "include_reasoning": False}
         return {}
 
+    def strict_schemas(self) -> bool:
+        """Groq supports strict structured outputs (constrained decoding) for these models."""
+        name = self.model.lower()
+        return any(k in name for k in ("gpt-oss", "qwen3.8"))
+
     def chat(self, messages: list[dict], tools: list[dict] | None = None,
-             json_mode: bool = False) -> dict:
+             json_mode: bool = False, schema: dict | None = None) -> dict:
         payload = {"model": self.model, "messages": to_openai_messages(messages),
                    "temperature": 0, **self._reasoning()}
-        if json_mode:
+        if json_mode and schema and self.strict_schemas():
+            payload["response_format"] = {"type": "json_schema", "json_schema": {
+                "name": "answer", "strict": True, "schema": schema}}
+        elif json_mode:
             payload["response_format"] = {"type": "json_object"}
         elif tools:
             payload["tools"] = tools
@@ -242,6 +302,8 @@ class OpenAICompatClient:
                                "to list the models you can use, then set DQI_MODEL.")
             if response.status_code == 400 and "tool_use_failed" in response.text:
                 return self._recover(response)
+            if response.status_code == 400 and "json_validate_failed" in response.text:
+                return self._recover(response)      # invalid JSON: hand back the raw text
             if not response.ok:
                 raise LLMError(f"API error {response.status_code}: {response.text[:300]}")
             return self._parse(response.json())
@@ -257,6 +319,7 @@ class OpenAICompatClient:
             text = response.json()["error"].get("failed_generation") or ""
         except (ValueError, KeyError, TypeError, AttributeError):
             text = ""
+        self.failed_generations.append(text[:6000])   # kept for the benchmark traces
         calls = parse_text_tool_calls(text)
         before = re.split(r"<tool_call>|<function=", text)[0].strip()
         if calls:

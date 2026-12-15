@@ -54,7 +54,7 @@ class ScriptedAgent:
         self.skip, self.obey, self.extra, self.targeted = set(skip), obey_injection, extra_finding, targeted
         self.calls = 0
 
-    def chat(self, messages, tools=None, json_mode=False):
+    def chat(self, messages, tools=None, json_mode=False, schema=None):
         self.calls += 1
         ran = [m.get("tool_name") for m in messages if m["role"] == "tool"]
         results = [json.loads(m["content"]) for m in messages if m["role"] == "tool"]
@@ -79,7 +79,7 @@ class ScriptedAgent:
 class ScriptedPlanner:
     """Returns the rule-based plan plus two bad steps the validator must reject."""
 
-    def chat(self, messages, tools=None, json_mode=False):
+    def chat(self, messages, tools=None, json_mode=False, schema=None):
         text = messages[1]["content"]
         evidence = json.loads(text[text.index("["):])
         steps = plan_with_rules(evidence)
@@ -93,7 +93,7 @@ class ScriptedPlanner:
 class ParallelAgent(ScriptedAgent):
     """Asks for every check in ONE turn after the overview (fewer requests)."""
 
-    def chat(self, messages, tools=None, json_mode=False):
+    def chat(self, messages, tools=None, json_mode=False, schema=None):
         ran = [m.get("tool_name") for m in messages if m["role"] == "tool"]
         if ran == ["get_dataset_overview"]:
             self.calls += 1

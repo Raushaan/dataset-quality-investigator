@@ -14,11 +14,13 @@ The investigating agent never changes data. Cleaning is a separate, explicit ste
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 
 import pandas as pd
 
+from .llm import parse_value
 from .columns import categorical_columns, id_columns, load_rules, normalize_text, numeric_columns, short
 from .tools import canonical_spelling, check_rules
 from .verify import (ALL_ROWS, direct_categories, direct_duplicates, direct_missing,
@@ -162,12 +164,12 @@ def _steps_from_message(message: dict):
     for call in message.get("tool_calls") or []:
         args = call.get("function", {}).get("arguments") or {}
         if isinstance(args, str):
-            try:
-                args = json.loads(args)
-            except json.JSONDecodeError:
-                continue
-        if isinstance(args, dict) and isinstance(args.get("steps"), list):
-            return args["steps"]
+            args = parse_value(args)
+        steps = args.get("steps") if isinstance(args, dict) else None
+        if isinstance(steps, str):       # the list sent as text
+            steps = parse_value(steps)
+        if isinstance(steps, list):
+            return steps
     text = message.get("content") or ""
     start, end = text.find("{"), text.rfind("}")
     if start != -1 and end > start:
@@ -202,6 +204,18 @@ def plan_with_llm(evidence: list[dict], llm, max_calls: int = 3, log=print) -> d
 
 
 # ================================================================ 3. validate
+def _evidence_id(value) -> str:
+    """Read the evidence id a step cites: "E3", "e3", 3, "3" or "E3: gpa above 4.0" -> "E3".
+    Only the format is forgiven; rows, column and operation are still checked against E3.
+    (On Groq, Qwen often wrote "E1: <description>", which rejected whole plans.)"""
+    text = str(value).strip().upper()
+    if text.isdigit():
+        return f"E{text}"
+    m = re.match(r"E\s*(\d+)\b", text)
+    return f"E{m.group(1)}" if m else text
+
+
+
 def validate_plan(steps: list, evidence: list[dict], csv_path: str) -> tuple[list, list]:
     """Return (accepted, rejected). Each rejected step carries a 'rejected_because'."""
     df = pd.read_csv(csv_path)
@@ -213,6 +227,8 @@ def validate_plan(steps: list, evidence: list[dict], csv_path: str) -> tuple[lis
         rejected.append({**step, "rejected_because": why})
 
     for raw in steps:
+        if isinstance(raw, str):        # one step sent as text: read it, then judge it as usual
+            raw = parse_value(raw)
         if not isinstance(raw, dict):
             reject({"step": raw}, "not an object")
             continue
@@ -224,7 +240,7 @@ def validate_plan(steps: list, evidence: list[dict], csv_path: str) -> tuple[lis
             reject(step, "rows must be row numbers")
             continue
         step["rows"] = rows
-        e = by_id.get(str(step.get("evidence")))
+        e = by_id.get(_evidence_id(step.get("evidence")))
         if op not in OPS:
             reject(step, f"unknown operation '{op}'")
             continue
@@ -350,11 +366,12 @@ def apply_steps(csv_path: str, steps: list[dict]) -> dict:
         for r, v in new.items():
             changes.append({"op": op, "row_index": r, "column": col,
                             "old": short(original.at[r, col]), "new": short(v)})
-            if v is None:
-                df.at[r, col] = None
-            else:
-                if df[col].dtype != object and isinstance(v, str):
-                    df[col] = df[col].astype(object)
+            try:
+                df.at[r, col] = v
+            except (TypeError, ValueError):
+                # e.g. a number into a text column (a numeric column that also holds text is
+                # stored as strings in pandas 3): store the column as plain objects instead
+                df[col] = df[col].astype(object)
                 df.at[r, col] = v
     return {"original": original, "cleaned": df, "changes": changes, "review": review}
 

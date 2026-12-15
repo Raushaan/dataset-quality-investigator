@@ -164,3 +164,164 @@ def test_agent_finishes_after_a_recovered_final_answer(monkeypatch):
     monkeypatch.setattr(llm.requests, "post", FakeAPI(script))
     result = run_agent("Any empty cells?", V2, client(), log=lambda *a: None)
     assert result.stopped_reason == "answered" and result.answer["summary"] == "done"
+
+
+# ---- shapes of broken tool calls seen (or likely) on Groq; none may turn into "no problems"
+from dqi.agent import answer_from_args
+from dqi.fixes import _steps_from_message, validate_plan
+from dqi.llm import parse_text_tool_calls, parse_value
+
+FINDINGS = [{"check": "missing_values", "column": "gpa", "rows": [3], "detail": "empty"},
+            {"check": "rules", "column": "age", "rows": [18], "detail": "15 < 16"}]
+
+
+def test_parse_value_python_style_list():
+    text = "[{'check': 'rules', 'column': None, 'rows': [1, 2], 'detail': 'x'}]"
+    assert parse_value(text) == [{"check": "rules", "column": None, "rows": [1, 2], "detail": "x"}]
+
+
+def test_parse_value_keeps_complete_items_of_a_cut_off_list():
+    full = json.dumps(FINDINGS)
+    cut = full[: full.index('"rows": [18]') + 5]          # second item cut off mid-way
+    assert parse_value(cut) == FINDINGS[:1]
+
+
+def test_bare_json_tool_call_without_tags_is_recovered():
+    text = 'Done.\n{"name": "final_answer", "arguments": {"summary": "s", "findings": %s}}' % json.dumps(FINDINGS)
+    calls = parse_text_tool_calls(text)
+    assert calls[0]["function"]["name"] == "final_answer"
+    assert calls[0]["function"]["arguments"]["findings"] == FINDINGS
+
+
+def test_xml_call_without_closing_tags_is_recovered():
+    text = ("<tool_call>\n<function=final_answer>\n<parameter=summary>\nTwo problems.\n"
+            "<parameter=findings>\n" + json.dumps(FINDINGS) + "\n")
+    args = parse_text_tool_calls(text)[0]["function"]["arguments"]
+    assert args["summary"] == "Two problems." and args["findings"] == FINDINGS
+
+
+def test_unreadable_findings_are_not_an_empty_answer():
+    # Before the fix this returned findings=[]: the agent "answered" with nothing.
+    assert answer_from_args({"summary": "s", "findings": "see above"}) is None
+    assert answer_from_args({"summary": "s", "findings": json.dumps(FINDINGS)})["findings"] == FINDINGS
+    assert answer_from_args({"summary": "clean", "findings": []})["findings"] == []
+
+
+def test_agent_asks_again_when_findings_are_unreadable(tmp_path):
+    from dqi.agent import run_agent
+    csv = tmp_path / "d.csv"
+    csv.write_text("student_id,gpa\nS1,3.1\nS2,\n")
+    replies = iter([
+        {"role": "assistant", "content": "", "tool_calls": [
+            {"function": {"name": "check_missing_values", "arguments": {}}}]},
+        {"role": "assistant", "content": "", "tool_calls": [
+            {"function": {"name": "final_answer", "arguments": {"summary": "s", "findings": "[{broken"}}}]},
+        {"role": "assistant", "content": "", "tool_calls": [
+            {"function": {"name": "final_answer", "arguments": {"summary": "s", "findings": [
+                {"check": "missing_values", "column": "gpa", "rows": [1], "detail": "empty"}]}}}]},
+    ])
+
+    class Fake:
+        def chat(self, messages, tools=None, json_mode=False, schema=None):
+            return next(replies)
+
+    result = run_agent("Any missing values?", str(csv), Fake(), log=lambda *_: None)
+    assert result.stopped_reason == "answered"
+    assert result.llm_calls == 3
+    assert result.answer["findings"][0]["rows"] == [1]
+
+
+def test_planner_steps_sent_as_text_and_numeric_evidence_ids(tmp_path):
+    csv = tmp_path / "d.csv"
+    csv.write_text("student_id,gpa\nS1,3.1\nS2,9.5\n")
+    evidence = [{"id": "E1", "check": "rules", "column": "gpa", "rows": [1]}]
+    message = {"content": "", "tool_calls": [{"function": {"name": "propose_fixes", "arguments": {
+        "steps": json.dumps([{"op": "set_missing", "column": "gpa", "rows": [1], "evidence": 1}])}}}]}
+    steps = _steps_from_message(message)
+    accepted, rejected = validate_plan(steps, evidence, str(csv))
+    assert len(accepted) == 1 and not rejected
+
+
+def test_evidence_id_with_description_is_read():
+    from dqi.fixes import _evidence_id
+    assert _evidence_id("E1: 'Information Systems ' should be 'Information Systems'") == "E1"
+    assert _evidence_id("e12") == "E12" and _evidence_id(4) == "E4"
+    assert _evidence_id("see E3") == "SEE E3"     # no guessing beyond a leading id
+
+
+# ---- run 1 replayed: final answer rejected by the API with unreadable findings
+ALL_CHECKS = ["check_missing_values", "check_unusual_values", "check_duplicates",
+              "check_categories", "check_rules"]
+
+
+def parallel(names):
+    msg = {"role": "assistant", "content": "", "tool_calls": [
+        {"id": f"id_{i}", "type": "function", "function": {"name": n, "arguments": "{}"}}
+        for i, n in enumerate(names)]}
+    return FakeResponse(200, {"choices": [{"message": msg}],
+                              "usage": {"prompt_tokens": 100, "completion_tokens": 10}})
+
+
+def test_run1_failure_now_recovers_with_strict_json(monkeypatch):
+    broken = ("All checks are complete.\n<tool_call>\n<function=final_answer>\n"
+              "<parameter=summary>\nNot clean.\n</parameter>\n<parameter=findings>\n"
+              "[{\"check\": \"missing_values\", \"column\": \"gpa\", \"detail': : null, rows: [25]\n"
+              "</parameter>\n</function>\n</tool_call>")
+    strict_answer = {"summary": "Not clean.", "could_not_answer": None, "findings": [
+        {"check": "missing_values", "column": "gpa", "rows": [25], "detail": "empty"}]}
+    api = FakeAPI([
+        reply("get_dataset_overview"),
+        parallel(ALL_CHECKS),
+        FakeResponse(400, {"error": {"code": "tool_use_failed", "failed_generation": broken}}),
+        FakeResponse(200, {"choices": [{"message": {"role": "assistant",
+                                                    "content": json.dumps(strict_answer)}}]}),
+    ])
+    monkeypatch.setattr(llm.requests, "post", api)
+    c = client(think=False)
+    result = run_agent("Is this dataset clean?", V2, c, log=lambda *_: None)
+
+    assert result.stopped_reason == "answered" and result.strict_retry
+    fmt = api.payloads[-1]["response_format"]
+    assert fmt["type"] == "json_schema" and fmt["json_schema"]["strict"] is True
+    assert "tools" not in api.payloads[-1]
+    assert c.failed_generations == [broken]
+    # the model only wrote 1 problem; the guard adds the rest of what the tools reported
+    assert len(result.model_findings) == 1 and result.guard_added == 19
+    report = verify(V2, result.answer, result.tool_calls, file_fingerprint(V2), full_scan=True)
+    assert report["passed"]
+
+
+def test_guard_off_keeps_the_models_answer(monkeypatch):
+    api = FakeAPI([reply("get_dataset_overview"), parallel(ALL_CHECKS),
+                   reply("final_answer", {"summary": "Clean.", "findings": []})])
+    monkeypatch.setattr(llm.requests, "post", api)
+    result = run_agent("Is this dataset clean?", V2, client(), log=lambda *_: None, guard=False)
+    assert result.answer["findings"] == [] and result.guard_added == 0
+    report = verify(V2, result.answer, result.tool_calls, file_fingerprint(V2), full_scan=True)
+    assert not report["passed"]                       # the verifier still catches it
+
+
+def test_guard_never_adds_what_the_tools_did_not_report(monkeypatch):
+    # a targeted question: only missing values were checked, so only those can be added
+    api = FakeAPI([reply("check_missing_values"),
+                   reply("final_answer", {"summary": "s", "findings": []})])
+    monkeypatch.setattr(llm.requests, "post", api)
+    result = run_agent("Any empty cells?", V2, client(), log=lambda *_: None)
+    assert {f["check"] for f in result.answer["findings"]} == {"missing_values"}
+    assert result.guard_added == 2
+
+
+def test_gpt_oss_uses_include_reasoning_not_reasoning_format(monkeypatch):
+    api = FakeAPI([reply(content="hi")])
+    monkeypatch.setattr(llm.requests, "post", api)
+    client(model="openai/gpt-oss-20b").chat([{"role": "user", "content": "q"}])
+    p = api.payloads[0]
+    assert "reasoning_format" not in p and p["include_reasoning"] is False
+
+
+def test_invalid_json_in_json_mode_is_handed_back_not_fatal(monkeypatch):
+    api = FakeAPI([FakeResponse(400, {"error": {"code": "json_validate_failed",
+                                                "failed_generation": '{"summary": "x", "find'}})])
+    monkeypatch.setattr(llm.requests, "post", api)
+    msg = client().chat([{"role": "user", "content": "q"}], json_mode=True, schema={"type": "object"})
+    assert msg["content"].startswith('{"summary"')
