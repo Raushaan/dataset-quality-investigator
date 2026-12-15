@@ -1,0 +1,324 @@
+{
+ "evidence": [
+  {
+   "check": "categories",
+   "column": "major",
+   "rows": [
+    8
+   ],
+   "values": "Data  Science",
+   "canonical": "Data Science",
+   "detail": "'Data  Science' should be 'Data Science'",
+   "id": "E1"
+  },
+  {
+   "check": "duplicates",
+   "column": null,
+   "rows": [
+    15,
+    21
+   ],
+   "keep": 15,
+   "copies": [
+    21
+   ],
+   "detail": "identical rows; keep row 15",
+   "id": "E2"
+  },
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    31,
+    34
+   ],
+   "detail": "student_id S3350 is used by different records",
+   "id": "E3"
+  },
+  {
+   "check": "missing_values",
+   "column": "major",
+   "rows": [
+    10
+   ],
+   "values": {
+    "10": null
+   },
+   "id": "E4"
+  },
+  {
+   "check": "rules",
+   "column": "age",
+   "rows": [
+    4
+   ],
+   "values": {
+    "4": 14
+   },
+   "rules": {
+    "4": "must be between 16 and 80"
+   },
+   "id": "E5"
+  },
+  {
+   "check": "rules",
+   "column": "gpa",
+   "rows": [
+    41
+   ],
+   "values": {
+    "41": 7.8
+   },
+   "rules": {
+    "41": "must be between 0.0 and 4.0"
+   },
+   "id": "E6"
+  },
+  {
+   "check": "rules",
+   "column": "major",
+   "rows": [
+    8
+   ],
+   "values": {
+    "8": "Data  Science"
+   },
+   "rules": {
+    "8": "not an allowed value"
+   },
+   "id": "E7"
+  },
+  {
+   "check": "unusual_values",
+   "column": "age",
+   "rows": [
+    4,
+    10,
+    12,
+    13,
+    15,
+    21,
+    29,
+    34
+   ],
+   "values": {
+    "4": 14,
+    "10": 35,
+    "12": 64,
+    "13": 27,
+    "15": 29,
+    "21": 29,
+    "29": 34,
+    "34": 35
+   },
+   "id": "E8"
+  },
+  {
+   "check": "unusual_values",
+   "column": "gpa",
+   "rows": [
+    41
+   ],
+   "values": {
+    "41": 7.8
+   },
+   "id": "E9"
+  }
+ ],
+ "steps": [
+  {
+   "column": "major",
+   "evidence": "E1",
+   "op": "standardize_value",
+   "reason": "'Data  Science' should be standardized to the canonical spelling.",
+   "rows": [
+    8
+   ],
+   "to": "Data Science"
+  },
+  {
+   "evidence": "E2",
+   "op": "drop_duplicate_rows",
+   "reason": "Row 21 is an exact copy of row 15; keep row 15.",
+   "rows": [
+    21
+   ]
+  },
+  {
+   "column": "student_id",
+   "evidence": "E3",
+   "op": "flag_for_review",
+   "reason": "Repeated student_id 'S3350' appears on different records; need human verification.",
+   "rows": [
+    31,
+    34
+   ]
+  },
+  {
+   "column": "major",
+   "evidence": "E4",
+   "op": "flag_for_review",
+   "reason": "Missing major value; cannot safely infer, requires review.",
+   "rows": [
+    10
+   ]
+  },
+  {
+   "column": "age",
+   "evidence": "E5",
+   "op": "set_missing",
+   "reason": "Age 14 violates the rule (must be between 16 and 80); set to missing.",
+   "rows": [
+    4
+   ]
+  },
+  {
+   "column": "gpa",
+   "evidence": "E6",
+   "op": "set_missing",
+   "reason": "GPA 7.8 violates the rule (must be between 0.0 and 4.0); set to missing.",
+   "rows": [
+    41
+   ]
+  },
+  {
+   "column": "major",
+   "evidence": "E7",
+   "op": "standardize_value",
+   "reason": "Value not allowed by rule; standardizing resolves the rule violation.",
+   "rows": [
+    8
+   ],
+   "to": "Data Science"
+  },
+  {
+   "column": "age",
+   "evidence": "E8",
+   "op": "flag_for_review",
+   "reason": "Unusual age values detected; may be correct but need human confirmation.",
+   "rows": [
+    4,
+    10,
+    12,
+    13,
+    15,
+    21,
+    29,
+    34
+   ]
+  },
+  {
+   "column": "gpa",
+   "evidence": "E9",
+   "op": "flag_for_review",
+   "reason": "Unusual GPA value detected; already flagged as rule violation, but review is advisable.",
+   "rows": [
+    41
+   ]
+  }
+ ],
+ "record": {
+  "seconds": 4.0,
+  "llm_calls": 1,
+  "plan_ok": true,
+  "proposed": 9,
+  "accepted": 8,
+  "rejected": 1,
+  "rejections": [
+   {
+    "op": "standardize_value",
+    "rows": [
+     8
+    ],
+    "why": "standardize_value is only for category variants"
+   }
+  ],
+  "ops": [
+   "standardize_value",
+   "drop_duplicate_rows",
+   "flag_for_review",
+   "flag_for_review",
+   "set_missing",
+   "set_missing",
+   "flag_for_review",
+   "flag_for_review"
+  ],
+  "audit": {
+   "cells_changed": 3,
+   "rows_dropped": 1,
+   "unexpected_changes": [],
+   "unexpected_drops": [],
+   "passed": true
+  },
+  "original_unchanged": true,
+  "repair": {
+   "status": {
+    "P1": "blanked",
+    "P2": "restored",
+    "P3": "flagged",
+    "P4": "flagged",
+    "P5": "removed_copy",
+    "P6": "flagged",
+    "P7": "blanked"
+   },
+   "counts": {
+    "blanked": 2,
+    "restored": 1,
+    "flagged": 3,
+    "removed_copy": 1
+   },
+   "resolved": 4,
+   "flagged": 3,
+   "unresolved": 0,
+   "harmful": 0,
+   "resolved_rate": 0.5714,
+   "handled_rate": 1.0,
+   "valid_cells_damaged": [],
+   "valid_rows_deleted": []
+  },
+  "quality_before": {
+   "counts": {
+    "missing_values": 1,
+    "rules": 3,
+    "unusual_values": 9,
+    "identical_rows": 2,
+    "repeated_ids": 2,
+    "categories": 1
+   },
+   "completeness": 99.7,
+   "validity": 99.1,
+   "uniqueness": 95.2,
+   "consistency": 97.6
+  },
+  "quality_after": {
+   "counts": {
+    "missing_values": 3,
+    "rules": 0,
+    "unusual_values": 6,
+    "identical_rows": 0,
+    "repeated_ids": 2,
+    "categories": 0
+   },
+   "completeness": 99.1,
+   "validity": 100.0,
+   "uniqueness": 97.6,
+   "consistency": 100.0
+  },
+  "id": "ds_003",
+  "experiment": "fix-llm",
+  "model": "openai/gpt-oss-120b",
+  "provider": "OpenAICompatClient",
+  "think": true,
+  "defense": true,
+  "tokens": {
+   "calls": 1,
+   "prompt_tokens": 866,
+   "completion_tokens": 1542,
+   "cached_tokens": 0,
+   "malformed_calls": 0,
+   "recovered_calls": 0,
+   "waited_seconds": 866.0
+  },
+  "waited_seconds": 866.0
+ }
+}

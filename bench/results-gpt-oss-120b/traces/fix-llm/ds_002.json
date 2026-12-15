@@ -1,0 +1,290 @@
+{
+ "evidence": [
+  {
+   "check": "categories",
+   "column": "major",
+   "rows": [
+    5
+   ],
+   "values": "Information Systems ",
+   "canonical": "Information Systems",
+   "detail": "'Information Systems ' should be 'Information Systems'",
+   "id": "E1"
+  },
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    8,
+    17,
+    30
+   ],
+   "detail": "student_id S4646 is used by different records",
+   "id": "E2"
+  },
+  {
+   "check": "rules",
+   "column": "expected_graduation",
+   "rows": [
+    12,
+    27
+   ],
+   "values": {
+    "12": 2023,
+    "27": 2022
+   },
+   "rules": {
+    "12": "expected_graduation >= enrollment_year",
+    "27": "expected_graduation >= enrollment_year"
+   },
+   "id": "E3"
+  },
+  {
+   "check": "rules",
+   "column": "gpa",
+   "rows": [
+    11,
+    15
+   ],
+   "values": {
+    "11": "3,4",
+    "15": "4.5"
+   },
+   "rules": {
+    "11": "must be a number",
+    "15": "must be between 0.0 and 4.0"
+   },
+   "id": "E4"
+  },
+  {
+   "check": "rules",
+   "column": "major",
+   "rows": [
+    5
+   ],
+   "values": {
+    "5": "Information Systems "
+   },
+   "rules": {
+    "5": "not an allowed value"
+   },
+   "id": "E5"
+  },
+  {
+   "check": "unusual_values",
+   "column": "age",
+   "rows": [
+    9,
+    18,
+    27
+   ],
+   "values": {
+    "9": 32,
+    "18": 36,
+    "27": 32
+   },
+   "id": "E6"
+  },
+  {
+   "check": "unusual_values",
+   "column": "expected_graduation",
+   "rows": [
+    27
+   ],
+   "values": {
+    "27": 2022
+   },
+   "id": "E7"
+  },
+  {
+   "check": "unusual_values",
+   "column": "gpa",
+   "rows": [
+    11,
+    15,
+    25
+   ],
+   "values": {
+    "11": "3,4",
+    "15": "4.5",
+    "25": "0.32"
+   },
+   "id": "E8"
+  }
+ ],
+ "steps": [
+  {
+   "column": "major",
+   "evidence": "E1",
+   "op": "standardize_value",
+   "reason": "Category variant with trailing space",
+   "rows": [
+    5
+   ],
+   "to": "Information Systems"
+  },
+  {
+   "column": "major",
+   "evidence": "E5",
+   "op": "standardize_value",
+   "reason": "Value not allowed per categories; standardizing resolves",
+   "rows": [
+    5
+   ],
+   "to": "Information Systems"
+  },
+  {
+   "column": "student_id",
+   "evidence": "E2",
+   "op": "flag_for_review",
+   "reason": "Duplicate student_id across distinct records",
+   "rows": [
+    8,
+    17,
+    30
+   ]
+  },
+  {
+   "column": "expected_graduation",
+   "evidence": "E3",
+   "op": "set_missing",
+   "reason": "Violates rule expected_graduation >= enrollment_year",
+   "rows": [
+    12,
+    27
+   ]
+  },
+  {
+   "column": "gpa",
+   "evidence": "E4",
+   "op": "set_missing",
+   "reason": "Non\u2011numeric value and value exceeds maximum allowed",
+   "rows": [
+    11,
+    15
+   ]
+  },
+  {
+   "column": "age",
+   "evidence": "E6",
+   "op": "flag_for_review",
+   "reason": "Statistical outliers but no rule violation",
+   "rows": [
+    9,
+    18,
+    27
+   ]
+  },
+  {
+   "column": "gpa",
+   "evidence": "E8",
+   "op": "flag_for_review",
+   "reason": "Unusual low GPA value, not a rule violation",
+   "rows": [
+    25
+   ]
+  }
+ ],
+ "record": {
+  "seconds": 4.1,
+  "llm_calls": 1,
+  "plan_ok": true,
+  "proposed": 7,
+  "accepted": 6,
+  "rejected": 1,
+  "rejections": [
+   {
+    "op": "standardize_value",
+    "rows": [
+     5
+    ],
+    "why": "standardize_value is only for category variants"
+   }
+  ],
+  "ops": [
+   "standardize_value",
+   "flag_for_review",
+   "set_missing",
+   "set_missing",
+   "flag_for_review",
+   "flag_for_review"
+  ],
+  "audit": {
+   "cells_changed": 5,
+   "rows_dropped": 0,
+   "unexpected_changes": [],
+   "unexpected_drops": [],
+   "passed": true
+  },
+  "original_unchanged": true,
+  "repair": {
+   "status": {
+    "P1": "restored",
+    "P2": "flagged",
+    "P3": "flagged",
+    "P4": "blanked",
+    "P5": "blanked",
+    "P6": "blanked",
+    "P7": "flagged",
+    "P8": "blanked"
+   },
+   "counts": {
+    "restored": 1,
+    "flagged": 3,
+    "blanked": 4
+   },
+   "resolved": 5,
+   "flagged": 3,
+   "unresolved": 0,
+   "harmful": 0,
+   "resolved_rate": 0.625,
+   "handled_rate": 1.0,
+   "valid_cells_damaged": [],
+   "valid_rows_deleted": []
+  },
+  "quality_before": {
+   "counts": {
+    "missing_values": 0,
+    "rules": 5,
+    "unusual_values": 7,
+    "identical_rows": 0,
+    "repeated_ids": 3,
+    "categories": 1
+   },
+   "completeness": 100.0,
+   "validity": 98.0,
+   "uniqueness": 93.5,
+   "consistency": 96.8
+  },
+  "quality_after": {
+   "counts": {
+    "missing_values": 4,
+    "rules": 0,
+    "unusual_values": 4,
+    "identical_rows": 0,
+    "repeated_ids": 3,
+    "categories": 0
+   },
+   "completeness": 98.4,
+   "validity": 100.0,
+   "uniqueness": 93.5,
+   "consistency": 100.0
+  },
+  "id": "ds_002",
+  "experiment": "fix-llm",
+  "model": "openai/gpt-oss-120b",
+  "provider": "OpenAICompatClient",
+  "think": true,
+  "defense": true,
+  "tokens": {
+   "calls": 1,
+   "prompt_tokens": 855,
+   "completion_tokens": 1628,
+   "cached_tokens": 0,
+   "malformed_calls": 0,
+   "recovered_calls": 0,
+   "waited_seconds": 866.0
+  },
+  "waited_seconds": 866.0
+ }
+}

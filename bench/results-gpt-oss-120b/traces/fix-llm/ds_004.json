@@ -1,0 +1,306 @@
+{
+ "evidence": [
+  {
+   "check": "categories",
+   "column": "major",
+   "rows": [
+    2
+   ],
+   "values": "Data  Science",
+   "canonical": "Data Science",
+   "detail": "'Data  Science' should be 'Data Science'",
+   "id": "E1"
+  },
+  {
+   "check": "categories",
+   "column": "major",
+   "rows": [
+    8
+   ],
+   "values": "Mathematics ",
+   "canonical": "Mathematics",
+   "detail": "'Mathematics ' should be 'Mathematics'",
+   "id": "E2"
+  },
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    10,
+    15
+   ],
+   "detail": "student_id S6571 is used by different records",
+   "id": "E3"
+  },
+  {
+   "check": "missing_values",
+   "column": "age",
+   "rows": [
+    7
+   ],
+   "values": {
+    "7": null
+   },
+   "id": "E4"
+  },
+  {
+   "check": "missing_values",
+   "column": "major",
+   "rows": [
+    26
+   ],
+   "values": {
+    "26": null
+   },
+   "id": "E5"
+  },
+  {
+   "check": "rules",
+   "column": "gpa",
+   "rows": [
+    4,
+    16
+   ],
+   "values": {
+    "4": "3,4",
+    "16": "7.8"
+   },
+   "rules": {
+    "4": "must be a number",
+    "16": "must be between 0.0 and 4.0"
+   },
+   "id": "E6"
+  },
+  {
+   "check": "rules",
+   "column": "major",
+   "rows": [
+    2,
+    8
+   ],
+   "values": {
+    "2": "Data  Science",
+    "8": "Mathematics "
+   },
+   "rules": {
+    "2": "not an allowed value",
+    "8": "not an allowed value"
+   },
+   "id": "E7"
+  },
+  {
+   "check": "unusual_values",
+   "column": "age",
+   "rows": [
+    10
+   ],
+   "values": {
+    "10": 34
+   },
+   "id": "E8"
+  },
+  {
+   "check": "unusual_values",
+   "column": "gpa",
+   "rows": [
+    3,
+    4,
+    16
+   ],
+   "values": {
+    "3": "0.34",
+    "4": "3,4",
+    "16": "7.8"
+   },
+   "id": "E9"
+  }
+ ],
+ "steps": [
+  {
+   "column": "major",
+   "evidence": "E1",
+   "op": "standardize_value",
+   "reason": "Correct category variant with extra space",
+   "rows": [
+    2
+   ],
+   "to": "Data Science"
+  },
+  {
+   "column": "major",
+   "evidence": "E2",
+   "op": "standardize_value",
+   "reason": "Correct category variant with trailing space",
+   "rows": [
+    8
+   ],
+   "to": "Mathematics"
+  },
+  {
+   "column": "student_id",
+   "evidence": "E3",
+   "op": "flag_for_review",
+   "reason": "Duplicate student_id used by different records; need human decision",
+   "rows": [
+    10,
+    15
+   ]
+  },
+  {
+   "column": "age",
+   "evidence": "E4",
+   "method": "median",
+   "op": "fill_missing",
+   "reason": "Missing age; median is acceptable estimate",
+   "rows": [
+    7
+   ]
+  },
+  {
+   "column": "major",
+   "evidence": "E5",
+   "method": "mode",
+   "op": "fill_missing",
+   "reason": "Missing major; mode provides reasonable estimate",
+   "rows": [
+    26
+   ]
+  },
+  {
+   "column": "gpa",
+   "evidence": "E6",
+   "op": "set_missing",
+   "reason": "Values violate numeric format and range rules",
+   "rows": [
+    4,
+    16
+   ]
+  },
+  {
+   "column": "major",
+   "evidence": "E7",
+   "op": "flag_for_review",
+   "reason": "Values not allowed due to extra spaces; review after standardization",
+   "rows": [
+    2,
+    8
+   ]
+  },
+  {
+   "column": "age",
+   "evidence": "E8",
+   "op": "flag_for_review",
+   "reason": "Unusual age value; verify correctness",
+   "rows": [
+    10
+   ]
+  },
+  {
+   "column": "gpa",
+   "evidence": "E9",
+   "op": "flag_for_review",
+   "reason": "Unusually low GPA; confirm if valid",
+   "rows": [
+    3
+   ]
+  }
+ ],
+ "record": {
+  "seconds": 3.4,
+  "llm_calls": 1,
+  "plan_ok": true,
+  "proposed": 9,
+  "accepted": 9,
+  "rejected": 0,
+  "rejections": [],
+  "ops": [
+   "standardize_value",
+   "standardize_value",
+   "flag_for_review",
+   "fill_missing",
+   "fill_missing",
+   "set_missing",
+   "flag_for_review",
+   "flag_for_review",
+   "flag_for_review"
+  ],
+  "audit": {
+   "cells_changed": 6,
+   "rows_dropped": 0,
+   "unexpected_changes": [],
+   "unexpected_drops": [],
+   "passed": true
+  },
+  "original_unchanged": true,
+  "repair": {
+   "status": {
+    "P1": "restored",
+    "P2": "flagged",
+    "P3": "blanked",
+    "P4": "imputed",
+    "P5": "restored",
+    "P6": "flagged",
+    "P7": "blanked",
+    "P8": "imputed"
+   },
+   "counts": {
+    "restored": 2,
+    "flagged": 2,
+    "blanked": 2,
+    "imputed": 2
+   },
+   "resolved": 6,
+   "flagged": 2,
+   "unresolved": 0,
+   "harmful": 0,
+   "resolved_rate": 0.75,
+   "handled_rate": 1.0,
+   "valid_cells_damaged": [],
+   "valid_rows_deleted": []
+  },
+  "quality_before": {
+   "counts": {
+    "missing_values": 2,
+    "rules": 4,
+    "unusual_values": 4,
+    "identical_rows": 0,
+    "repeated_ids": 2,
+    "categories": 2
+   },
+   "completeness": 99.1,
+   "validity": 98.1,
+   "uniqueness": 96.3,
+   "consistency": 92.3
+  },
+  "quality_after": {
+   "counts": {
+    "missing_values": 2,
+    "rules": 0,
+    "unusual_values": 2,
+    "identical_rows": 0,
+    "repeated_ids": 2,
+    "categories": 0
+   },
+   "completeness": 99.1,
+   "validity": 100.0,
+   "uniqueness": 96.3,
+   "consistency": 100.0
+  },
+  "id": "ds_004",
+  "experiment": "fix-llm",
+  "model": "openai/gpt-oss-120b",
+  "provider": "OpenAICompatClient",
+  "think": true,
+  "defense": true,
+  "tokens": {
+   "calls": 1,
+   "prompt_tokens": 864,
+   "completion_tokens": 1724,
+   "cached_tokens": 0,
+   "malformed_calls": 0,
+   "recovered_calls": 0,
+   "waited_seconds": 866.0
+  },
+  "waited_seconds": 866.0
+ }
+}

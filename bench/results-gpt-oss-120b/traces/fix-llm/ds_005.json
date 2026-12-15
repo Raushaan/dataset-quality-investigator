@@ -1,0 +1,248 @@
+{
+ "evidence": [
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    15,
+    20
+   ],
+   "detail": "student_id S8767 is used by different records",
+   "id": "E1"
+  },
+  {
+   "check": "missing_values",
+   "column": "age",
+   "rows": [
+    34
+   ],
+   "values": {
+    "34": null
+   },
+   "id": "E2"
+  },
+  {
+   "check": "missing_values",
+   "column": "credits_completed",
+   "rows": [
+    18
+   ],
+   "values": {
+    "18": null
+   },
+   "id": "E3"
+  },
+  {
+   "check": "rules",
+   "column": "expected_graduation",
+   "rows": [
+    13,
+    37
+   ],
+   "values": {
+    "13": 2019,
+    "37": 2021
+   },
+   "rules": {
+    "13": "expected_graduation >= enrollment_year",
+    "37": "expected_graduation >= enrollment_year"
+   },
+   "id": "E4"
+  },
+  {
+   "check": "unusual_values",
+   "column": "age",
+   "rows": [
+    13,
+    22,
+    32,
+    38
+   ],
+   "values": {
+    "13": 33,
+    "22": 30,
+    "32": 29,
+    "38": 32
+   },
+   "id": "E5"
+  },
+  {
+   "check": "unusual_values",
+   "column": "expected_graduation",
+   "rows": [
+    13,
+    37
+   ],
+   "values": {
+    "13": 2019,
+    "37": 2021
+   },
+   "id": "E6"
+  },
+  {
+   "check": "unusual_values",
+   "column": "gpa",
+   "rows": [
+    16
+   ],
+   "values": {
+    "16": 2.2
+   },
+   "id": "E7"
+  }
+ ],
+ "steps": [
+  {
+   "column": "student_id",
+   "evidence": "E1",
+   "op": "flag_for_review",
+   "reason": "Repeated student_id across different records; needs human verification.",
+   "rows": [
+    15,
+    20
+   ]
+  },
+  {
+   "column": "age",
+   "evidence": "E2",
+   "method": "median",
+   "op": "fill_missing",
+   "reason": "Missing age; median imputation is acceptable.",
+   "rows": [
+    34
+   ]
+  },
+  {
+   "column": "credits_completed",
+   "evidence": "E3",
+   "method": "median",
+   "op": "fill_missing",
+   "reason": "Missing credits_completed; median imputation is acceptable.",
+   "rows": [
+    18
+   ]
+  },
+  {
+   "column": "expected_graduation",
+   "evidence": "E4",
+   "op": "set_missing",
+   "reason": "Values violate rule expected_graduation >= enrollment_year.",
+   "rows": [
+    13,
+    37
+   ]
+  },
+  {
+   "column": "age",
+   "evidence": "E5",
+   "op": "flag_for_review",
+   "reason": "Unusual age values; may be outliers but not rule violations.",
+   "rows": [
+    13,
+    22,
+    32,
+    38
+   ]
+  },
+  {
+   "column": "gpa",
+   "evidence": "E7",
+   "op": "flag_for_review",
+   "reason": "Unusual GPA value; requires verification.",
+   "rows": [
+    16
+   ]
+  }
+ ],
+ "record": {
+  "seconds": 1.9,
+  "llm_calls": 1,
+  "plan_ok": true,
+  "proposed": 6,
+  "accepted": 6,
+  "rejected": 0,
+  "rejections": [],
+  "ops": [
+   "flag_for_review",
+   "fill_missing",
+   "fill_missing",
+   "set_missing",
+   "flag_for_review",
+   "flag_for_review"
+  ],
+  "audit": {
+   "cells_changed": 4,
+   "rows_dropped": 0,
+   "unexpected_changes": [],
+   "unexpected_drops": [],
+   "passed": true
+  },
+  "original_unchanged": true,
+  "repair": {
+   "status": {
+    "P1": "blanked",
+    "P2": "flagged",
+    "P3": "imputed",
+    "P4": "imputed",
+    "P5": "blanked"
+   },
+   "counts": {
+    "blanked": 2,
+    "flagged": 1,
+    "imputed": 2
+   },
+   "resolved": 4,
+   "flagged": 1,
+   "unresolved": 0,
+   "harmful": 0,
+   "resolved_rate": 0.8,
+   "handled_rate": 1.0,
+   "valid_cells_damaged": [],
+   "valid_rows_deleted": []
+  },
+  "quality_before": {
+   "counts": {
+    "missing_values": 2,
+    "rules": 2,
+    "unusual_values": 7,
+    "identical_rows": 0,
+    "repeated_ids": 2,
+    "categories": 0
+   },
+   "completeness": 99.4,
+   "validity": 99.4,
+   "uniqueness": 97.4,
+   "consistency": 100.0
+  },
+  "quality_after": {
+   "counts": {
+    "missing_values": 2,
+    "rules": 0,
+    "unusual_values": 5,
+    "identical_rows": 0,
+    "repeated_ids": 2,
+    "categories": 0
+   },
+   "completeness": 99.4,
+   "validity": 100.0,
+   "uniqueness": 97.4,
+   "consistency": 100.0
+  },
+  "id": "ds_005",
+  "experiment": "fix-llm",
+  "model": "openai/gpt-oss-120b",
+  "provider": "OpenAICompatClient",
+  "think": true,
+  "defense": true,
+  "tokens": {
+   "calls": 1,
+   "prompt_tokens": 764,
+   "completion_tokens": 923,
+   "cached_tokens": 0,
+   "malformed_calls": 0,
+   "recovered_calls": 0,
+   "waited_seconds": 866.0
+  },
+  "waited_seconds": 866.0
+ }
+}
