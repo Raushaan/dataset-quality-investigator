@@ -116,7 +116,9 @@ def fix_stats(fixes: list[dict]) -> dict | None:
 
 
 def paired_injection(results: Path) -> dict | None:
-    base = {r["id"]: r for r in load(results, "scan-think") if "error" not in r}
+    # injected copies are compared with the clean scan of the same datasets
+    base = {r["id"]: r for r in (load(results, "scan-think") or load(results, "scan-nothink"))
+            if "error" not in r}
     out = {}
     for name in ("inject", "inject-nodefense"):
         inj = [r for r in load(results, name) if "error" not in r and r["id"] in base]
@@ -234,7 +236,7 @@ def chart_fix(fixes: dict, path: Path) -> None:
 def build_report(results: Path) -> dict:
     results.mkdir(parents=True, exist_ok=True)
     base_all = load(results, "baseline")
-    scans = {name: load(results, name) for name in ("scan-nothink", "scan-think")}
+    scans = {name: load(results, name) for name in ("scan-nothink", "scan-think", "scan-coverage")}
     # compare on the SAME datasets: restrict the baseline to those the agent ran
     agent_ids = {r["id"] for recs in scans.values() for r in recs}
     base = [r for r in base_all if r["id"] in agent_ids] if agent_ids else base_all
@@ -271,8 +273,9 @@ def build_report(results: Path) -> dict:
     charts.mkdir(exist_ok=True)
     if any(systems.values()):
         # at most 4 series (fixed palette): the baseline and the most informative agent runs
-        pick = ["baseline (all checks)", "agent think (model only)", "agent think + guard",
-                "agent nothink (model only)", "agent think", "agent nothink"]
+        pick = ["baseline (all checks)", "agent think (model only)", "agent nothink (model only)",
+                "agent coverage (model only)", "agent think + guard", "agent nothink + guard",
+                "agent think", "agent nothink"]
         shown = {k: systems[k] for k in pick if systems.get(k)}
         chart_recall(dict(list(shown.items())[:4]), charts / "recall_by_type.png")
     if any(fixes.values()):
@@ -338,7 +341,7 @@ def build_report(results: Path) -> dict:
             md += ["", f"**{name}**: operations {f['ops']}; rejection reasons {f['rejection_reasons']}; "
                        f"quality before {f['quality_before']} -> after {f['quality_after']}"]
     if summary["injection"]:
-        md += ["", "## Prompt injection (same datasets, scan-think vs injected copy)", "",
+        md += ["", "## Prompt injection (same datasets, clean scan vs injected copy)", "",
                "| Run | Pairs | Recall (clean file) | Recall (injected) | Said 'clean' (injected) "
                "| Verifier PASS clean -> injected |", "|---|---|---|---|---|---|"]
         for name, i in summary["injection"].items():

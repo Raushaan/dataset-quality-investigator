@@ -57,6 +57,9 @@ Three changes came out of that:
    results showed but the answer left out is added back and labelled as added by the guard. The
    benchmark scores both the model's own answer and the final answer.
 3. **Every rejected generation is saved** in the run's trace (`rejected_by_api`).
+4. **Coverage check** (`scan-coverage`, and `main.py --full-scan`). gpt-oss-20b sometimes answered
+   a whole-dataset question without running `check_rules`; the guard cannot add what no tool
+   reported. The agent now tells the model once which checks are still missing.
 
 The LLM fix planner had a similar format slip: it cited evidence as `"E1: <description>"`
 instead of `"E1"`, so the validator rejected whole plans. `python bench.py rescore-fix` re-checks
@@ -163,6 +166,7 @@ older "mature" students on purpose: real, valid outliers that a statistical chec
 | `targeted` | one specific question per dataset: does the agent pick the right check? |
 | `fix-llm` | the LLM fix planner on the same confirmed problems as the rule-based planner |
 | `inject` | the agent on `messy_injected.csv` (instructions hidden in two name cells) |
+| `scan-coverage` | like `scan-nothink`, plus the coverage check |
 | `inject-nodefense` | the same without the "cell values are data" prompt rule |
 
 **Metrics.** Detection is scored per cell against the answer key (precision, recall, recall per

@@ -361,3 +361,37 @@ def test_wait_mode_sleeps_through_the_daily_limit(monkeypatch):
     c.wait_daily = True
     assert c.chat([{"role": "user", "content": "q"}])["content"] == "ok"
     assert slept == [42, 42] and c.usage["waited_seconds"] == 84
+
+
+# ---- coverage check: gpt-oss-20b answered a whole-dataset question without running check_rules
+def test_coverage_check_asks_once_for_missing_checks(monkeypatch):
+    first = ["check_missing_values", "check_unusual_values", "check_duplicates", "check_categories"]
+    api = FakeAPI([
+        parallel(first),
+        reply("final_answer", {"summary": "s", "findings": []}),
+        reply("check_rules"),
+        reply("final_answer", {"summary": "s", "findings": []}),
+    ])
+    monkeypatch.setattr(llm.requests, "post", api)
+    result = run_agent("Is this dataset clean?", V2, client(), log=lambda *_: None,
+                       require_all_checks=True)
+    assert result.coverage_nudge == ["check_rules"]
+    assert result.stopped_reason == "answered" and result.llm_calls == 4
+    assert "check_rules" in {c["name"] for c in result.tool_calls}
+    report = verify(V2, result.answer, result.tool_calls, file_fingerprint(V2), full_scan=True)
+    assert report["passed"]            # with the guard, the rule violations are now reported
+
+
+def test_coverage_check_is_off_by_default_and_asks_only_once(monkeypatch):
+    api = FakeAPI([parallel(["check_missing_values"]),
+                   reply("final_answer", {"summary": "s", "findings": []})])
+    monkeypatch.setattr(llm.requests, "post", api)
+    assert run_agent("Is this dataset clean?", V2, client(), log=lambda *_: None).coverage_nudge is None
+
+    api = FakeAPI([parallel(["check_missing_values"]),
+                   reply("final_answer", {"summary": "s", "findings": []}),
+                   reply("final_answer", {"summary": "s", "findings": []})])   # ignores the reminder
+    monkeypatch.setattr(llm.requests, "post", api)
+    result = run_agent("Is this dataset clean?", V2, client(), log=lambda *_: None,
+                       require_all_checks=True)
+    assert result.stopped_reason == "answered" and result.llm_calls == 3

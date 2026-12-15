@@ -103,7 +103,7 @@ def investigate(data: str, question: str, model: str | None = None,
         before = file_fingerprint(data)
         try:
             result = run_agent(question, data, make_client(model, provider=provider),
-                               max_steps=max_steps)
+                               max_steps=max_steps, require_all_checks=full_scan)
         except LLMError as exc:
             print(f"ERROR: {exc}")
             record = {"data": data, "question": question, "error": str(exc)}

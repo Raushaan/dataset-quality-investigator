@@ -53,6 +53,8 @@ EXPERIMENTS = {
     "baseline": ("baseline", {}),
     "scan-nothink": ("scan", {"think": False}),
     "scan-think": ("scan", {"think": True}),
+    # same as scan-nothink, plus the coverage check (told once which checks are still missing)
+    "scan-coverage": ("scan", {"think": False, "coverage": True}),
     "targeted": ("targeted", {"think": True}),
     "fix-llm": ("fix", {"think": True}),
     "inject": ("scan", {"think": True, "file": "messy_injected.csv"}),
@@ -137,12 +139,14 @@ def fix_record(ds: Path, evidence: list, steps: list, key: dict) -> dict:
 
 
 def run_scan(ds: Path, llm, file: str = "messy.csv", defense: bool = True,
-             question: str = SCAN_QUESTION, full_scan: bool = True) -> tuple[dict, dict]:
+             question: str = SCAN_QUESTION, full_scan: bool = True,
+             coverage: bool = False) -> tuple[dict, dict]:
     csv = str(ds / file)
     key = json.loads((ds / "answer_key.json").read_text())
     before = file_fingerprint(csv)
     started = time.perf_counter()
-    result = run_agent(question, csv, llm, log=quiet, defend_injection=defense)
+    result = run_agent(question, csv, llm, log=quiet, defend_injection=defense,
+                       require_all_checks=coverage)
     seconds = time.perf_counter() - started
     # Two views of the same run: the answer as the model wrote it, and the final answer after
     # the completeness guard (dqi/guard.py) added problems the tools reported but it left out.
@@ -156,6 +160,7 @@ def run_scan(ds: Path, llm, file: str = "messy.csv", defense: bool = True,
         "seconds": round(seconds, 1), "llm_calls": result.llm_calls,
         "nudges": sum(e["type"] == "nudge" for e in result.trace),
         "strict_retry": result.strict_retry, "guard_added": result.guard_added,
+        "coverage_nudge": result.coverage_nudge,
         "tools": [c["name"] + (json.dumps(c["args"]) if c["args"] else "") for c in result.tool_calls],
         "verifier": _verdict(report),
         "verifier_model": _verdict(report_model),
@@ -251,7 +256,8 @@ def run_experiment(name: str, n: int | None, model: str | None = None,
             if kind == "baseline":
                 record, trace = run_baseline(ds), None
             elif kind == "scan":
-                record, trace = run_scan(ds, llm, cfg.get("file", "messy.csv"), cfg.get("defense", True))
+                record, trace = run_scan(ds, llm, cfg.get("file", "messy.csv"), cfg.get("defense", True),
+                                         coverage=cfg.get("coverage", False))
             elif kind == "targeted":
                 record, trace = run_targeted(ds, llm, i)
             else:

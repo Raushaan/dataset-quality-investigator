@@ -153,6 +153,7 @@ class AgentResult:
     strict_retry: bool = False          # final answer unreadable -> asked again in strict JSON
     model_findings: list | None = None  # findings exactly as the model wrote them
     guard_added: int = 0                # problem cells the completeness guard added back
+    coverage_nudge: list | None = None  # checks it was reminded to run (full scans only)
 
 
 def _strip_thinking(text: str) -> str:
@@ -213,10 +214,25 @@ def clean_findings(answer: dict, warnings: list) -> dict:
     return answer
 
 
+CHECK_TOOLS = ["check_missing_values", "check_unusual_values", "check_duplicates",
+               "check_categories", "check_rules"]
+
+
+def missing_full_checks(tool_calls: list[dict]) -> list[str]:
+    """Checks a whole-dataset question needs that were not run over the whole dataset
+    (successfully, with no arguments)."""
+    done = {c["name"] for c in tool_calls
+            if not c.get("args") and (c.get("result") or {}).get("ok")}
+    return [t for t in CHECK_TOOLS if t not in done]
+
+
 def run_agent(question: str, csv_path: str, llm, max_steps: int = 20,
-              log=print, defend_injection: bool = True, guard: bool = True) -> AgentResult:
+              log=print, defend_injection: bool = True, guard: bool = True,
+              require_all_checks: bool = False) -> AgentResult:
     """guard=True: after the answer, add back problems the agent's own tools reported but the
-    model left out (see dqi/guard.py). The model's own findings are kept in model_findings."""
+    model left out (see dqi/guard.py). The model's own findings are kept in model_findings.
+    require_all_checks=True (a whole-dataset question): if the model answers before running
+    every check, tell it once which checks are missing (gpt-oss-20b skipped check_rules)."""
     result = AgentResult(question=question, csv_path=csv_path)
 
     def event(kind: str, text: str, **data):
@@ -232,6 +248,7 @@ def run_agent(question: str, csv_path: str, llm, max_steps: int = 20,
     format_nudges = 0           # times we asked for a proper final answer (max 2)
     force_json = False          # last resort: Ollama strict JSON mode, no tools
     seen_calls = {}             # (tool, args) -> step it was first run
+    coverage_nudged = False     # told once which checks a full scan still needs
 
     for step in range(1, max_steps + 1):
         started = time.perf_counter()
@@ -283,6 +300,7 @@ def run_agent(question: str, csv_path: str, llm, max_steps: int = 20,
                              "content": json.dumps(observation, separators=(",", ":"))})
 
         if ran_checks:
+            format_nudges = 0       # new evidence: a new answer deserves its own retries
             if final_args is not None:  # answered before reading these new results
                 event("nudge", f"[step {step}] final answer sent together with new checks "
                                "-> asked to read the results first", step=step)
@@ -311,6 +329,18 @@ def run_agent(question: str, csv_path: str, llm, max_steps: int = 20,
             event("nudge", f"[step {step}] no usable final answer -> asked again{mode}")
             messages.append({"role": "user",
                              "content": NUDGE_JSON_ONLY if force_json else NUDGE_BAD_JSON})
+            continue
+
+        missing = missing_full_checks(result.tool_calls) if require_all_checks else []
+        if answer is not None and missing and not coverage_nudged:
+            coverage_nudged = True
+            result.coverage_nudge = missing
+            event("nudge", f"[step {step}] answer before every check ran -> asked to run "
+                           f"{', '.join(missing)}", step=step)
+            messages.append({"role": "user", "content": (
+                "This question is about the whole dataset, but these checks have not been run "
+                f"yet: {', '.join(missing)}. Run each of them with no arguments, then call "
+                "final_answer again with ALL findings.")})
             continue
 
         result.raw_answer = content or json.dumps(final_args)

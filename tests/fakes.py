@@ -18,8 +18,8 @@ def findings_from(results: list[dict]) -> list[dict]:
     """Turn tool results into findings exactly as the system prompt asks."""
     out = []
     for r in results:
-        if not r.get("ok"):
-            continue
+        if not r.get("ok") or not isinstance(r.get("result"), dict):
+            continue                     # errors and "final answer received"
         res = r["result"]
         check = res.get("check")
         if check == "missing_values":
