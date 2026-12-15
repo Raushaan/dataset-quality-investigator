@@ -319,7 +319,10 @@ def choose_steps(steps: list[dict], approve: str = "ask", ask=input, log=print) 
         return [s for n, s in enumerate(steps, start=1) if n in wanted]
     chosen = []
     for n, step in enumerate(steps, start=1):
-        reply = ask(f"  approve step {n}? {describe(step)}\n    [y]es / [n]o / [a]ll remaining / [q]uit: ")
+        try:
+            reply = ask(f"  approve step {n}? {describe(step)}\n    [y]es / [n]o / [a]ll remaining / [q]uit: ")
+        except EOFError:          # no keyboard (input closed): approve nothing more
+            break
         reply = (reply or "n").strip().lower()[:1]
         if reply == "y":
             chosen.append(step)

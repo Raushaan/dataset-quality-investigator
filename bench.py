@@ -296,9 +296,12 @@ def _status(r: dict) -> str:
         return f"P={d['precision']:.2f} R={d['recall']:.2f}"
     if "repair" in r:
         return f"accepted {r['accepted']}/{r['proposed']}  resolved {r['repair']['resolved']}"
-    d = r["detection"]
+    d, m = r["detection"], r.get("detection_model", r["detection"])
     v = "PASS" if r["verifier"]["passed"] else "FAIL"
-    return f"{r['stopped_reason']}  P={d['precision']:.2f} R={d['recall']:.2f}  verifier {v}"
+    vm = "PASS" if r.get("verifier_model", r["verifier"])["passed"] else "FAIL"
+    extra = "  strict-retry" if r.get("strict_retry") else ""
+    return (f"{r['stopped_reason']}  model alone: R={m['recall']:.2f} verifier {vm} | "
+            f"+ guard: P={d['precision']:.2f} R={d['recall']:.2f} verifier {v}{extra}")
 
 
 def main() -> int:

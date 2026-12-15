@@ -61,6 +61,11 @@ def print_answer(result) -> None:
         print("\nFindings: none")
     if result.answer.get("could_not_answer"):
         print(f"\nCould not answer: {result.answer['could_not_answer']}")
+    if result.strict_retry:
+        print("\n  note: the first final answer could not be read; it was asked again in strict JSON")
+    if result.guard_added:
+        print(f"\n  COMPLETENESS GUARD: the model listed {len(result.model_findings or [])} finding(s); "
+              f"{result.guard_added} problem cell(s) its own tools reported were added back")
     for w in result.warnings:
         print(f"  warning: {w}")
 
@@ -106,12 +111,24 @@ def investigate(data: str, question: str, model: str | None = None,
             print_answer(result)
             report = verify(data, result.answer, result.tool_calls, before, full_scan=full_scan)
             print_verification(report)
+            model_report = report
+            if result.guard_added:
+                # judge the model's own answer too, so the guard never hides a model failure
+                model_answer = {**result.answer, "findings": result.model_findings or []}
+                model_report = verify(data, model_answer, result.tool_calls, before,
+                                      full_scan=full_scan)
+                print(f"  verdict on the model's own answer (before the guard): "
+                      f"{'PASS' if model_report['passed'] else 'FAIL'} "
+                      f"({len(model_report['missed_problems'])} missed)")
             record = {
                 "data": data, "question": question, "model": model, "full_scan": full_scan,
                 "stopped_reason": result.stopped_reason, "answer": result.answer,
                 "tool_calls": result.tool_calls, "trace": result.trace,
                 "verification": report, "warnings": result.warnings,
                 "llm_calls": result.llm_calls, "llm_seconds": round(result.llm_seconds, 1),
+                "model_findings": result.model_findings, "guard_added": result.guard_added,
+                "strict_retry": result.strict_retry,
+                "model_verdict": model_report["passed"],
             }
             if fix:
                 try:

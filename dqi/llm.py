@@ -300,10 +300,11 @@ class OpenAICompatClient:
             if response.status_code == 404:
                 raise LLMError(f"Model '{self.model}' was not found. Run `python -m dqi.llm` "
                                "to list the models you can use, then set DQI_MODEL.")
-            if response.status_code == 400 and "tool_use_failed" in response.text:
+            if response.status_code == 400 and "failed_generation" in response.text:
+                # The model produced output the API could not parse (tool_use_failed,
+                # json_validate_failed, output_parse_failed, ...). Rebuild a tool call from the
+                # text if there is one; otherwise hand the text back so the agent can nudge.
                 return self._recover(response)
-            if response.status_code == 400 and "json_validate_failed" in response.text:
-                return self._recover(response)      # invalid JSON: hand back the raw text
             if not response.ok:
                 raise LLMError(f"API error {response.status_code}: {response.text[:300]}")
             return self._parse(response.json())

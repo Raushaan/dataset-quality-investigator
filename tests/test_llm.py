@@ -325,3 +325,26 @@ def test_invalid_json_in_json_mode_is_handed_back_not_fatal(monkeypatch):
     monkeypatch.setattr(llm.requests, "post", api)
     msg = client().chat([{"role": "user", "content": "q"}], json_mode=True, schema={"type": "object"})
     assert msg["content"].startswith('{"summary"')
+
+
+def test_output_parse_failed_text_only_is_nudged_not_fatal(monkeypatch):
+    # gpt-oss-20b on Groq: 400 output_parse_failed, failed_generation "Now compile findings."
+    api = FakeAPI([
+        reply("get_dataset_overview"), parallel(ALL_CHECKS),
+        FakeResponse(400, {"error": {"code": "output_parse_failed",
+                                     "failed_generation": "Now compile findings."}}),
+        reply("final_answer", {"summary": "Not clean.", "findings": []}),
+    ])
+    monkeypatch.setattr(llm.requests, "post", api)
+    c = client(model="openai/gpt-oss-20b")
+    result = run_agent("Is this dataset clean?", V2, c, log=lambda *_: None)
+    assert result.stopped_reason == "answered"
+    assert c.usage["malformed_calls"] == 1 and c.failed_generations == ["Now compile findings."]
+
+
+def test_choose_steps_without_keyboard_approves_nothing_more():
+    from dqi.fixes import choose_steps
+
+    def closed(prompt=""):
+        raise EOFError
+    assert choose_steps([{"op": "flag_for_review", "rows": [1]}], "ask", ask=closed) == []
