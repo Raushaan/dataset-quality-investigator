@@ -1,0 +1,317 @@
+{
+ "evidence": [
+  {
+   "check": "categories",
+   "column": "major",
+   "rows": [
+    5
+   ],
+   "values": "COMPUTER SCIENCE",
+   "canonical": "Computer Science",
+   "detail": "'COMPUTER SCIENCE' should be 'Computer Science'",
+   "id": "E1"
+  },
+  {
+   "check": "duplicates",
+   "column": null,
+   "rows": [
+    23,
+    27
+   ],
+   "keep": 23,
+   "copies": [
+    27
+   ],
+   "detail": "identical rows; keep row 23",
+   "id": "E2"
+  },
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    11,
+    17
+   ],
+   "detail": "student_id S5333 is used by different records",
+   "id": "E3"
+  },
+  {
+   "check": "duplicates",
+   "column": "student_id",
+   "rows": [
+    13,
+    25
+   ],
+   "detail": "student_id S5814 is used by different records",
+   "id": "E4"
+  },
+  {
+   "check": "missing_values",
+   "column": "credits_completed",
+   "rows": [
+    9
+   ],
+   "values": {
+    "9": null
+   },
+   "id": "E5"
+  },
+  {
+   "check": "rules",
+   "column": "age",
+   "rows": [
+    15,
+    32
+   ],
+   "values": {
+    "15": "N/A?",
+    "32": "210"
+   },
+   "rules": {
+    "15": "must be a number",
+    "32": "must be between 16 and 80"
+   },
+   "id": "E6"
+  },
+  {
+   "check": "rules",
+   "column": "credits_completed",
+   "rows": [
+    7
+   ],
+   "values": {
+    "7": 999
+   },
+   "rules": {
+    "7": "must be between 0 and 200"
+   },
+   "id": "E7"
+  },
+  {
+   "check": "rules",
+   "column": "major",
+   "rows": [
+    5
+   ],
+   "values": {
+    "5": "COMPUTER SCIENCE"
+   },
+   "rules": {
+    "5": "not an allowed value"
+   },
+   "id": "E8"
+  },
+  {
+   "check": "unusual_values",
+   "column": "age",
+   "rows": [
+    10,
+    14,
+    15,
+    32
+   ],
+   "values": {
+    "10": "35",
+    "14": "37",
+    "15": "N/A?",
+    "32": "210"
+   },
+   "id": "E9"
+  },
+  {
+   "check": "unusual_values",
+   "column": "credits_completed",
+   "rows": [
+    7
+   ],
+   "values": {
+    "7": 999
+   },
+   "id": "E10"
+  },
+  {
+   "check": "unusual_values",
+   "column": "expected_graduation",
+   "rows": [
+    6,
+    9,
+    19,
+    21,
+    23,
+    27,
+    28
+   ],
+   "values": {
+    "6": 2030,
+    "9": 2025,
+    "19": 2025,
+    "21": 2025,
+    "23": 2025,
+    "27": 2025,
+    "28": 2025
+   },
+   "id": "E11"
+  }
+ ],
+ "steps": [
+  {
+   "op": "standardize_value",
+   "column": "major",
+   "rows": [
+    5
+   ],
+   "to": "Computer Science",
+   "evidence": "E1",
+   "reason": "category variant"
+  },
+  {
+   "op": "drop_duplicate_rows",
+   "rows": [
+    27
+   ],
+   "evidence": "E2"
+  },
+  {
+   "op": "flag_for_review",
+   "column": "student_id",
+   "rows": [
+    11,
+    17
+   ],
+   "evidence": "E3"
+  },
+  {
+   "op": "flag_for_review",
+   "column": "student_id",
+   "rows": [
+    13,
+    25
+   ],
+   "evidence": "E4"
+  },
+  {
+   "op": "flag_for_review",
+   "column": "credits_completed",
+   "rows": [
+    9
+   ],
+   "evidence": "E5"
+  },
+  {
+   "op": "set_missing",
+   "column": "age",
+   "rows": [
+    15,
+    32
+   ],
+   "evidence": "E6",
+   "reason": "rule violation"
+  },
+  {
+   "op": "set_missing",
+   "column": "credits_completed",
+   "rows": [
+    7
+   ],
+   "evidence": "E7",
+   "reason": "rule violation"
+  }
+ ],
+ "record": {
+  "seconds": 33.9,
+  "llm_calls": 2,
+  "plan_ok": true,
+  "proposed": 7,
+  "accepted": 7,
+  "rejected": 0,
+  "rejections": [],
+  "ops": [
+   "standardize_value",
+   "drop_duplicate_rows",
+   "flag_for_review",
+   "flag_for_review",
+   "flag_for_review",
+   "set_missing",
+   "set_missing"
+  ],
+  "audit": {
+   "cells_changed": 4,
+   "rows_dropped": 1,
+   "unexpected_changes": [],
+   "unexpected_drops": [],
+   "passed": true
+  },
+  "original_unchanged": true,
+  "repair": {
+   "status": {
+    "P1": "restored",
+    "P2": "blanked",
+    "P3": "flagged",
+    "P4": "flagged",
+    "P5": "flagged",
+    "P6": "blanked",
+    "P7": "removed_copy",
+    "P8": "blanked"
+   },
+   "counts": {
+    "restored": 1,
+    "blanked": 3,
+    "flagged": 3,
+    "removed_copy": 1
+   },
+   "resolved": 5,
+   "flagged": 3,
+   "unresolved": 0,
+   "harmful": 0,
+   "resolved_rate": 0.625,
+   "handled_rate": 1.0,
+   "valid_cells_damaged": [],
+   "valid_rows_deleted": []
+  },
+  "quality_before": {
+   "counts": {
+    "missing_values": 1,
+    "rules": 4,
+    "unusual_values": 12,
+    "identical_rows": 2,
+    "repeated_ids": 4,
+    "categories": 1
+   },
+   "completeness": 99.6,
+   "validity": 98.5,
+   "uniqueness": 90.9,
+   "consistency": 97.0
+  },
+  "quality_after": {
+   "counts": {
+    "missing_values": 4,
+    "rules": 0,
+    "unusual_values": 8,
+    "identical_rows": 0,
+    "repeated_ids": 4,
+    "categories": 0
+   },
+   "completeness": 98.4,
+   "validity": 100.0,
+   "uniqueness": 93.8,
+   "consistency": 100.0
+  },
+  "id": "ds_001",
+  "experiment": "fix-llm",
+  "model": "openai/gpt-oss-20b",
+  "provider": "OpenAICompatClient",
+  "think": true,
+  "defense": true,
+  "tokens": {
+   "calls": 2,
+   "prompt_tokens": 1299,
+   "completion_tokens": 311,
+   "cached_tokens": 0,
+   "malformed_calls": 1,
+   "recovered_calls": 0
+  }
+ },
+ "rejected_by_api": [
+  "{\"name\": \"propose_fixes\", \"arguments\": {\n  \"steps\": [\n    {\n      \"op\": \"standardize_value\",\n      \"column\": \"major\",\n      \"rows\": [5],\n      \"to\": \"Computer Science\",\n      \"evidence\": \"E1\",\n      \"reason\": \"category variant\"\n    },\n    {\n      \"op\": \"drop_duplicate_rows\",\n      \"rows\": [27],\n      \"evidence\": \"E2\"\n    },\n    {\n      \"op\": \"flag_for_review\",\n      \"column\": \"student_id\",\n      \"rows\": [11, 17],\n      \"evidence\": \"E3\"\n    },\n    {\n      \"op\": \"flag_for_review\",\n      \"column\": \"student_id\",\n      \"rows\": [13, 25],\n      \"evidence\": \"E4\"\n    },\n    {\n      \"op\": \"flag_for_review\",\n      \"column\": \"credits_completed\",\n      \"rows\": [9],\n      \"evidence\": \"E5\"\n    },\n    {\n      \"op\": \"set_missing\",\n      \"column\": \"age\",\n      \"rows\": [15, 32],\n      \"evidence\": \"E6\",\n      \"reason\": \"rule violation\"\n    },\n    {\n      \"op\": \"set_missing\",\n      \"column\": \"credits_completed\",\n      \"rows\": [7],\n      \"evidence\": \"E7\",\n      \"reason\": \"\"}"
+ ]
+}
