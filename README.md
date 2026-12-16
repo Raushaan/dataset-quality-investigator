@@ -102,7 +102,7 @@ the saved plans with the current validator and makes no model requests.
 ## Run
 
 ```bash
-pytest -q                                   # 50 tests, no model or key needed
+pytest -q                                   # 84 tests, no model or key needed
 python -m dqi.verify data/v2/students_messy.csv   # ground truth, computed directly in pandas
 
 # investigate (read-only)
@@ -119,6 +119,28 @@ Options: `--provider groq|ollama|openai`, `--model`, `--planner llm|rules`,
 `--approve ask|all|none|1,3`. Environment: `DQI_PROVIDER`, `DQI_MODEL`, `DQI_THINK=0`
 (thinking off), `GROQ_API_KEY`; for another OpenAI-compatible API, `DQI_PROVIDER=openai`
 with `DQI_API_URL` and `DQI_API_KEY`; for Ollama, `DQI_CONTEXT` and `OLLAMA_URL`.
+
+## Web interface (Streamlit)
+
+```bash
+streamlit run app.py
+```
+
+The browser opens at http://localhost:8501 in a dark theme. Attach a CSV with the paperclip in
+the chat box (optionally with its `rules.json`), or click **Try it with the sample student
+dataset**, then type a question or pick a suggested one. Each answer shows:
+
+- the verifier's verdict, the summary and animated counts (findings, rows flagged, checks run,
+  model calls);
+- **Problem cells:** the data itself with every flagged cell coloured by the check that found it,
+  filterable by check, with or without the unflagged rows;
+- **Findings** as a table, a **Chart** of rows affected per check, and **Agent steps**, the
+  checks the agent ran in order plus any safeguard that stepped in.
+
+Every uploaded file is saved under `history/` (ignored by Git) and listed in the **History** tab,
+searchable by name, with the questions asked about it and each verdict. From there you can open
+a file in the chat again, download it or delete it. Uploading the same file twice reuses its
+entry. Animations are turned off when the system asks for reduced motion.
 
 ## Benchmark
 
@@ -199,6 +221,9 @@ dqi/generate.py   benchmark datasets with planted problems and answer keys
 dqi/metrics.py    detection and repair scoring against the answer key
 dqi/report.py     summary tables and charts
 main.py           command line (investigate, --fix)
+app.py            Streamlit chat interface with upload history
+dqi/history.py    saved uploads for the web interface
+dqi/ui.py         web interface theme, animation and problem-cell highlighting
 demo.py           9 demo scenarios
 bench.py          benchmark runner (resumable)
 data/             mini-project datasets + rules.json; data/v2/ demo with every problem type

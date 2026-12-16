@@ -1,0 +1,27 @@
+[theme]
+base = "dark"
+primaryColor = "#7AA2F7"
+backgroundColor = "#10151F"
+secondaryBackgroundColor = "#182030"
+textColor = "#E4E9F2"
+borderColor = "#283550"
+dataframeBorderColor = "#283550"
+dataframeHeaderBackgroundColor = "#1D2738"
+linkColor = "#7AA2F7"
+greenColor = "#4FD1A5"
+redColor = "#F7768E"
+yellowColor = "#E0AF68"
+blueColor = "#7AA2F7"
+violetColor = "#BB9AF7"
+orangeColor = "#FF9E64"
+baseRadius = "10px"
+font = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap, sans-serif"
+headingFontWeights = [700, 600]
+chartCategoricalColors = ["#7AA2F7", "#F7768E", "#E0AF68", "#BB9AF7", "#FF9E64", "#4FD1A5"]
+
+[theme.sidebar]
+backgroundColor = "#0C1119"
+secondaryBackgroundColor = "#182030"
+
+[server]
+maxUploadSize = 50
